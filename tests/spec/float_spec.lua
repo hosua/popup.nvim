@@ -78,7 +78,7 @@ describe("confirm", function()
     }
     assert.are.same({ "  M  init.lua", "", "  w  write", "  n  no" }, out.lines)
     assert.are.equal("PopupError", out.spans[#out.spans].hl)
-    assert.are.equal(33, out.width) -- the default footer is wider than the body
+    assert.are.equal(35, out.width) -- the default footer is wider than the body
   end)
 
   it("answers with the choice value, nil on cancel", function()
@@ -158,7 +158,7 @@ describe("confirm.build in menu mode", function()
       text = text .. c[1]
     end
     assert.are.equal(
-      " j/k move  ⏎ pick  y Load it  Y Load it + remember  n Start empty  N Start empty + remember  S-CR pick + remember  q/Esc/C-c cancel ",
+      " j/k move  ⏎ pick  y Load it  Y Load it + remember  n Start empty  N Start empty + remember  ⇧⏎ pick + remember  q/Esc/<C-c> cancel ",
       text
     )
   end)
@@ -179,7 +179,7 @@ describe("confirm.build in menu mode", function()
       text = text .. c[1]
     end
     assert.are.equal(
-      " y Load it  Y Load it + remember  n Start empty  N Start empty + remember  q/Esc/C-c cancel ",
+      " y Load it  Y Load it + remember  n Start empty  N Start empty + remember  q/Esc/<C-c> cancel ",
       text
     )
   end)

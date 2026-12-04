@@ -10,8 +10,8 @@ smoke_keys ':Popup demo' Enter
 smoke_expect 'popup.nvim demo'
 smoke_expect 'Installed \(2\)'
 smoke_expect 'stylua \(keywords: lua\)'
-smoke_expect '• Ctrl\+q  +never ask again'
-smoke_expect '• q/<Esc> +dismiss'
+smoke_expect '• <C-q> +never ask again'
+smoke_expect '• q/Esc +dismiss'
 smoke_expect '╭'
 smoke_reject 'E[0-9]+:'
 smoke_resize 60 20

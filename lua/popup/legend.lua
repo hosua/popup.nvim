@@ -9,22 +9,12 @@ local M = {}
 
 local dw = vim.fn.strdisplaywidth
 
-local NAMED = { CR = "Enter", Esc = "Esc", BS = "Backspace", Tab = "Tab" }
-
---- Pretty-print a key (`<C-q>` -> `Ctrl+q`, `<CR>` -> `Enter`). A string
---- holding "/" (like "q/<Esc>") is a list of keys and is shown as written.
+--- Spell a key for a legend: icons, never angle brackets (`<CR>` -> `⏎`,
+--- `<Space>` -> `␣`, `<S-CR>` -> `⇧⏎`, "q/<Esc>" -> "q/Esc"). See popup.keys.
 --- @param key string
 --- @return string
 function M.key_label(key)
-  if key:find("/", 1, true) then
-    return key
-  end
-  local ctrl = key:match "^<[Cc]%-(.+)>$"
-  if ctrl then
-    return "Ctrl+" .. ctrl
-  end
-  local bare = key:match "^<(.+)>$"
-  return bare and (NAMED[bare] or bare) or key
+  return require("popup.keys").label(key)
 end
 
 --- @class PopupLegendEntry
@@ -100,6 +90,7 @@ function M.help(sections, opts)
   local keyw = 0
   for _, s in ipairs(sections) do
     for _, r in ipairs(s[2]) do
+      r = { M.key_label(r[1]), r[2] }
       keyw = math.max(keyw, dw(r[1]))
     end
   end
@@ -113,7 +104,7 @@ function M.help(sections, opts)
       { row = #lines - 1, col_start = title_indent, col_end = title_indent + #s[1], hl = opts.title_hl or "PopupGroup" }
     local entries = {}
     for k, r in ipairs(s[2]) do
-      entries[k] = { key = r[1], desc = r[2] }
+      entries[k] = { key = M.key_label(r[1]), desc = r[2] }
     end
     local l, sp = M.rows(entries, {
       indent = opts.indent or 3,
