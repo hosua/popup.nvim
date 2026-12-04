@@ -1,4 +1,4 @@
-.PHONY: test integration smoke fmt check
+.PHONY: test integration smoke live fmt check
 
 # plenary busted, one headless nvim per spec file.
 test:
@@ -18,3 +18,7 @@ fmt:
 
 check:
 	stylua --check .
+
+# Needs the owner's real config and tmux; measures contrast in three themes.
+live:
+	bash tests/live/legend_contrast.sh
