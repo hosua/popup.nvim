@@ -12,6 +12,9 @@ M.TITLE_HL = "PopupGroup"
 M.SEP = "  "
 
 local dw = vim.fn.strdisplaywidth
+local function label(k)
+  return require("popup.keys").label(k)
+end
 
 --- @alias PopupHint { [1]: string, [2]: string, keep?: boolean } key, action; keep: never dropped from a narrow footer
 --- @class PopupHintOpts
@@ -27,7 +30,7 @@ local dw = vim.fn.strdisplaywidth
 function M.text(hints, sep)
   local parts = {}
   for _, h in ipairs(hints) do
-    parts[#parts + 1] = h[1] .. " " .. h[2]
+    parts[#parts + 1] = label(h[1]) .. " " .. h[2]
   end
   return table.concat(parts, sep or M.SEP)
 end
@@ -38,7 +41,7 @@ local function pieces(hints, sep, prefix, key_hl, action_hl)
     out[#out + 1] = { prefix, action_hl }
   end
   for i, h in ipairs(hints) do
-    out[#out + 1] = { h[1], key_hl }
+    out[#out + 1] = { label(h[1]), key_hl }
     out[#out + 1] = { " " .. h[2] .. (i < #hints and sep or ""), action_hl }
   end
   local merged = {}
