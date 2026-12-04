@@ -45,6 +45,15 @@ M.GUARDED = {
   PopupTitle = { "border" },
   PopupFooter = { "border" },
   PopupKey = { "border", "body" },
+  PopupKeyDesc = { "border", "body" },
+  PopupHint = { "body" },
+  PopupGroup = { "body" },
+  PopupBullet = { "body" },
+  PopupMark = { "body" },
+  PopupError = { "body" },
+  PopupWarn = { "body" },
+  PopupOk = { "body" },
+  PopupInfo = { "body" },
 }
 
 M.MIN_CONTRAST = 4.5
@@ -73,11 +82,17 @@ function M.compute(read, o)
   end
   local light = o.background == "light"
   local normal_bg = hex({ "Normal" }, "bg")
-  local bgs = {
-    border = hex({ "PopupBorder", "FloatBorder", "NormalFloat", "Normal" }, "bg") or normal_bg,
-    body = hex({ "PopupNormal", "NormalFloat", "Normal" }, "bg") or normal_bg,
-  }
   local page_default = light and "#ffffff" or "#000000"
+  -- A border without a background of its own shows the editor (Normal) under
+  -- the title and legend, not the float interior (measured live), so judge
+  -- against every candidate.
+  local border = hex({ "PopupBorder", "FloatBorder" }, "bg")
+  local body = hex({ "PopupNormal", "NormalFloat", "Normal" }, "bg") or normal_bg
+  local bgs = {
+    border = border and { border }
+      or { normal_bg or page_default, hex({ "NormalFloat" }, "bg") or body or page_default },
+    body = { body or page_default },
+  }
   local text = hex({ "PopupNormal", "NormalFloat", "Normal" }, "fg") or (light and "#000000" or "#ffffff")
   local out = {}
   for name, where in pairs(M.GUARDED) do
@@ -85,17 +100,20 @@ function M.compute(read, o)
       local base = M.LINKS[name]
       local c = hex({ base }, "fg")
       if c then
-        local cur, changed = c, false
+        local list = {}
         for _, w in ipairs(where) do
-          local ch
-          cur, ch = color.guard(cur, bgs[w] or normal_bg or page_default, text, min)
-          changed = changed or ch
+          vim.list_extend(list, bgs[w])
         end
-        -- Guarding for the second background can undo the first; settle once more.
-        if changed then
-          for _, w in ipairs(where) do
-            cur = color.guard(cur, bgs[w] or normal_bg or page_default, text, min)
+        local cur, changed = c, false
+        -- A pass can undo the one before it: repeat until nothing moves.
+        for _ = 1, 3 do
+          for _, bg in ipairs(list) do
+            local ch
+            cur, ch = color.guard(cur, bg, text, min)
+            changed = changed or ch
           end
+        end
+        if changed then
           out[name] = cur
         end
       end
