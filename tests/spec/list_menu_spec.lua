@@ -27,9 +27,9 @@ describe("list_menu.build", function()
       "",
       "  • j/k/↑/↓  move",
       "  • gg/G     first/last",
-      "  • Enter    select",
-      "  • Ctrl+q   never",
-      "  • q/<Esc>  dismiss",
+      "  • ⏎        select",
+      "  • <C-q>    never",
+      "  • q/Esc    dismiss",
       "",
       "free text",
     }, lines)
@@ -67,7 +67,7 @@ describe("list_menu.build", function()
 
   it("frees the dismiss keys when asked", function()
     local l = list_menu.build(vim.tbl_extend("force", spec, { dismiss_keys = {}, footer = {} }))
-    assert.are.equal("  • Ctrl+q   never", l[#l])
+    assert.are.equal("  • <C-q>    never", l[#l])
   end)
 end)
 
@@ -94,7 +94,7 @@ describe("list_menu border_legend", function()
     for _, c in ipairs(chunks) do
       text = text .. c[1]
     end
-    assert.are.equal(" j/k/↑/↓ move  gg/G first/last  Enter select  x reset  q/<Esc> dismiss ", text)
+    assert.are.equal(" j/k/↑/↓ move  gg/G first/last  ⏎ select  x reset  q/Esc dismiss ", text)
     assert.are.equal(vim.fn.strdisplaywidth(text), width)
   end)
 
