@@ -6,7 +6,7 @@
 ---     title = "2 unsaved buffers", danger = true,
 ---     lines = { { { "  M  ", "PopupWarn" }, { "init.lua" } }, ... },   -- chunks per line
 ---     choices = { { key = "w", label = "write all & load", value = "write" }, ... },
----     on_choice = function(value, info) end,   -- value is nil when cancelled (q / <Esc> / <C-c>)
+---     on_choice = function(value, info) end,   -- value is nil when cancelled (q / <Esc>)
 ---     hl = { key = "PopupKey", danger = "PopupError", footer = "PopupFooter", select = "PopupSelect" },
 ---     winhl = "...",                     -- default highlights.WINHL
 ---   }
@@ -26,11 +26,11 @@
 ---     `remember = true`. `opts.remember_keys` (say { "<S-CR>" }) answers the
 ---     selected row with `remember = true`
 ---   * the rows show the label only. Without `opts.footer` the border lists
----     j/k, Enter, every choice key, the remember keys and q/Esc/C-c
+---     j/k, Enter, every choice key, the remember keys and q/Esc
 ---
 --- `opts.footer` (chunks, see popup.legend.footer) replaces the default
 --- default footer in either mode (every choice key, the remember keys and
---- `q/Esc/C-c cancel`); `opts.footer_pos` is "left" (default),
+--- `q/Esc cancel`); `opts.footer_pos` is "left" (default),
 --- "center" or "right". The window is at least as wide as its footer.
 local float = require "popup.float"
 local geometry = require "popup.geometry"
@@ -99,7 +99,7 @@ function M.build(opts)
       local keys = vim.tbl_map(legend.key_label, opts.remember_keys)
       entries[#entries + 1] = { table.concat(keys, "/"), "pick + remember" }
     end
-    entries[#entries + 1] = { "q/Esc/<C-c>", "cancel" }
+    entries[#entries + 1] = { "q/Esc", "cancel" }
     footer = legend.footer(entries, { key_hl = hl.key, desc_hl = hl.footer })
   end
   local width = vim.fn.strdisplaywidth(opts.title or "") + 4
@@ -180,7 +180,7 @@ function M.open(opts)
       end)
     end
   end
-  for _, lhs in ipairs { "q", "<Esc>", "<C-c>" } do
+  for _, lhs in ipairs { "q", "<Esc>" } do
     map(lhs, function()
       answer(nil, false)
     end)
@@ -229,7 +229,7 @@ function M.open(opts)
 end
 
 --- Blocking yes/no menu in a centred float. y / <CR> answer yes; n / q /
---- <Esc> / <C-c> answer no; j / k / <C-d> / <C-u> scroll a tall menu.
+--- <Esc> answer no; j / k / <C-d> / <C-u> scroll a tall menu.
 --- @param opts { lines: string[], spans?: table[], title?: string, width?: integer, base?: integer }
 --- @return boolean
 function M.choose(opts)
