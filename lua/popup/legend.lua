@@ -9,22 +9,12 @@ local M = {}
 
 local dw = vim.fn.strdisplaywidth
 
-local NAMED = { CR = "Enter", Esc = "Esc", BS = "Backspace", Tab = "Tab" }
-
---- Pretty-print a key (`<C-q>` -> `Ctrl+q`, `<CR>` -> `Enter`). A string
---- holding "/" (like "q/<Esc>") is a list of keys and is shown as written.
+--- Spell a key for a legend: icons, never angle brackets (`<CR>` -> `⏎`,
+--- `<Space>` -> `␣`, `<S-CR>` -> `⇧⏎`, "q/<Esc>" -> "q/Esc"). See popup.keys.
 --- @param key string
 --- @return string
 function M.key_label(key)
-  if key:find("/", 1, true) then
-    return key
-  end
-  local ctrl = key:match "^<[Cc]%-(.+)>$"
-  if ctrl then
-    return "Ctrl+" .. ctrl
-  end
-  local bare = key:match "^<(.+)>$"
-  return bare and (NAMED[bare] or bare) or key
+  return require("popup.keys").label(key)
 end
 
 --- @class PopupLegendEntry

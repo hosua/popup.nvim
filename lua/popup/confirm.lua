@@ -99,7 +99,7 @@ function M.build(opts)
       local keys = vim.tbl_map(legend.key_label, opts.remember_keys)
       entries[#entries + 1] = { table.concat(keys, "/"), "pick + remember" }
     end
-    entries[#entries + 1] = { "q/Esc/C-c", "cancel" }
+    entries[#entries + 1] = { "q/Esc/<C-c>", "cancel" }
     footer = legend.footer(entries, { key_hl = hl.key, desc_hl = hl.footer })
   end
   local width = vim.fn.strdisplaywidth(opts.title or "") + 4
