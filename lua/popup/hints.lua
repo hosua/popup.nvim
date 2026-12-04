@@ -155,13 +155,6 @@ function M.table(tbl, opts)
   local key_hl, header_hl = opts.key_hl or M.KEY_HL, opts.header_hl or M.HEADER_HL
   local indent, gap = opts.indent or 2, opts.gap or 3
   local key_width = opts.key_width
-  if tbl.keys ~= false then
-    local rows = {}
-    for i, r in ipairs(tbl.rows) do
-      rows[i] = { label(r[1]), r[2] }
-    end
-    tbl = vim.tbl_extend("force", tbl, { rows = rows })
-  end
   if not key_width then
     key_width = tbl.header and dw(tbl.header[1]) or 0
     for _, r in ipairs(tbl.rows) do
@@ -209,7 +202,7 @@ function M.help(blocks, opts)
     if type(b) == "table" and b.rows then
       key_width = math.max(key_width, b.header and dw(b.header[1]) or 0)
       for _, r in ipairs(b.rows) do
-        key_width = math.max(key_width, dw(b.keys ~= false and label(r[1]) or r[1]))
+        key_width = math.max(key_width, dw(r[1]))
       end
     end
   end
