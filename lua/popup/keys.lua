@@ -34,29 +34,16 @@ local function one(key)
   return NAMED[bare:lower()] or key
 end
 
+--- Rewrite every whole `<...>` token in place and leave all other text
+--- (including every "/") untouched, so "q/<Esc>" -> "q/Esc" while prose such
+--- as "/ Enter, ? Enter" or "a//b" comes back as written.
 --- @param key string
 --- @return string
 function M.label(key)
-  if type(key) ~= "string" or key == "" or key == "/" then
+  if type(key) ~= "string" or key == "" then
     return key
   end
-  if not key:find("/", 1, true) then
-    return one(key)
-  end
-  -- "q/<Esc>" is a list of keys; split on "/" (a lone "/" part stays "/").
-  local out, i = {}, 1
-  while i <= #key do
-    local j = key:find("/", i, true)
-    local part = key:sub(i, (j or #key + 1) - 1)
-    if part == "" and j then
-      out[#out + 1] = "/"
-      i = j + 2
-    else
-      out[#out + 1] = one(part)
-      i = (j or #key) + 1
-    end
-  end
-  return table.concat(out, "/")
+  return (key:gsub("<[^<>]+>", one))
 end
 
 return M

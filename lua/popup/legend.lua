@@ -90,7 +90,6 @@ function M.help(sections, opts)
   local keyw = 0
   for _, s in ipairs(sections) do
     for _, r in ipairs(s[2]) do
-      r = { M.key_label(r[1]), r[2] }
       keyw = math.max(keyw, dw(r[1]))
     end
   end
@@ -104,7 +103,7 @@ function M.help(sections, opts)
       { row = #lines - 1, col_start = title_indent, col_end = title_indent + #s[1], hl = opts.title_hl or "PopupGroup" }
     local entries = {}
     for k, r in ipairs(s[2]) do
-      entries[k] = { key = M.key_label(r[1]), desc = r[2] }
+      entries[k] = { key = r[1], desc = r[2] }
     end
     local l, sp = M.rows(entries, {
       indent = opts.indent or 3,

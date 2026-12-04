@@ -30,8 +30,23 @@ describe("legend.key_label", function()
     assert.are.equal("q/Esc", legend.key_label "q/Esc")
   end)
 
+  it("leaves text containing a slash alone", function()
+    local L = legend.key_label
+    assert.are.equal("/ Enter, ? Enter", L "/ Enter, ? Enter")
+    assert.are.equal("/ n", L "/ n")
+    assert.are.equal("a//b", L "a//b")
+    assert.are.equal("/", L "/")
+    assert.are.equal("gg/G", L "gg/G")
+  end)
+
+  it("rewrites tokens next to a slash in place", function()
+    assert.are.equal("/⏎", legend.key_label "/<CR>")
+    assert.are.equal("⏎/", legend.key_label "<CR>/")
+    assert.are.equal("gg/⏎", legend.key_label "gg/<CR>")
+  end)
+
   it("is idempotent", function()
-    for _, k in ipairs { "<CR>", "q/<Esc>", "<S-CR>", "<C-x>", "j" } do
+    for _, k in ipairs { "<CR>", "q/<Esc>", "<S-CR>", "<C-x>", "j", "/", "/<CR>", "<CR>/", "a//b", "/ n" } do
       assert.are.equal(legend.key_label(k), legend.key_label(legend.key_label(k)))
     end
   end)
@@ -58,12 +73,11 @@ describe("every legend path spells keys the same way", function()
     assert.are.equal("␣ mark  q/Esc close", (hints.line(h)))
   end)
 
-  it("hints.table and legend.help", function()
-    local lines = hints.table { rows = { { "<CR>", "open" } } }
-    assert.is_truthy(lines[1]:find("⏎", 1, true))
-    assert.is_nil(lines[1]:find("<CR>", 1, true))
-    local hl = legend.help { { "Keys", { { "<Tab>", "next" } } } }
-    assert.is_truthy(hl[2]:find("⇥", 1, true))
+  it("hints.table and legend.help show caller-written key cells as written", function()
+    local lines = hints.table { rows = { { "Enter (<CR>)", "open" } } }
+    assert.is_truthy(lines[1]:find("Enter (<CR>)", 1, true))
+    local hl = legend.help { { "Keys", { { "/ Enter, ? Enter", "next" } } } }
+    assert.is_truthy(hl[2]:find("/ Enter, ? Enter", 1, true))
   end)
 end)
 
