@@ -209,10 +209,12 @@ function M.on_resize(f, fn)
 end
 
 --- Non-focusable, self-closing hint. Closes on the first cursor movement,
---- insert or buffer switch, so `nvim some-file` is never interrupted. Text is
+--- insert or buffer switch, so `nvim some-file` is never interrupted. With
+--- `close_on_activity = false` only the timeout closes it (for a message that
+--- must outlive the cursor moves its own cause triggers, like a format run). Text is
 --- framed by a blank line above and below and two spaces either side.
 --- @param lines string[]
---- @param opts { timeout_ms: integer, position?: "center"|"bottom_right", winhl?: string, border?: any }
+--- @param opts { timeout_ms: integer, close_on_activity?: boolean, position?: "center"|"bottom_right", winhl?: string, border?: any }
 --- @return integer win
 function M.toast(lines, opts)
   highlights.apply()
@@ -253,10 +255,12 @@ function M.toast(lines, opts)
       vim.api.nvim_win_close(win, true)
     end
   end
-  vim.api.nvim_create_autocmd({ "CursorMoved", "InsertEnter", "BufLeave", "WinScrolled" }, {
-    once = true,
-    callback = close,
-  })
+  if opts.close_on_activity ~= false then
+    vim.api.nvim_create_autocmd({ "CursorMoved", "InsertEnter", "BufLeave", "WinScrolled" }, {
+      once = true,
+      callback = close,
+    })
+  end
   vim.defer_fn(close, opts.timeout_ms)
   return win
 end
