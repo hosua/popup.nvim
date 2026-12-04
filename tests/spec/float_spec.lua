@@ -78,7 +78,7 @@ describe("confirm", function()
     }
     assert.are.same({ "  M  init.lua", "", "  w  write", "  n  no" }, out.lines)
     assert.are.equal("PopupError", out.spans[#out.spans].hl)
-    assert.are.equal(35, out.width) -- the default footer is wider than the body
+    assert.are.equal(29, out.width) -- the default footer is wider than the body
   end)
 
   it("answers with the choice value, nil on cancel", function()
@@ -151,14 +151,35 @@ describe("confirm.build in menu mode", function()
     assert.are.equal("PopupSelect", out.select_hl)
   end)
 
-  it("lists j/k, Enter, the choice and remember keys and q/Esc/C-c in the default footer", function()
+  it("builds the legend only from guarded highlight groups", function()
+    local guarded = require("popup.highlights").GUARDED
+    for _, menu in ipairs { true, false } do
+      local out = confirm.build { title = "t", menu = menu, choices = choices, remember_keys = { "<S-CR>" } }
+      for _, c in ipairs(out.footer) do
+        assert.is_not_nil(guarded[c[2]], "unguarded group " .. tostring(c[2]))
+      end
+    end
+  end)
+
+  it("does not map <C-c> and does not list it", function()
+    local seen = {}
+    local f = confirm.open { title = "t", menu = true, choices = choices, on_choice = function() end }
+    for _, m in ipairs(vim.api.nvim_buf_get_keymap(f.buf, "n")) do
+      seen[m.lhs] = true
+    end
+    float.close(f)
+    assert.is_nil(seen["<C-C>"])
+    assert.is_truthy(seen["q"] and seen["<Esc>"])
+  end)
+
+  it("lists j/k, Enter, the choice and remember keys and q/Esc in the default footer", function()
     local out = confirm.build { title = "t", menu = true, choices = choices, remember_keys = { "<S-CR>" } }
     local text = ""
     for _, c in ipairs(out.footer) do
       text = text .. c[1]
     end
     assert.are.equal(
-      " j/k move  ⏎ pick  y Load it  Y Load it + remember  n Start empty  N Start empty + remember  ⇧⏎ pick + remember  q/Esc/<C-c> cancel ",
+      " j/k move  ⏎ pick  y Load it  Y Load it + remember  n Start empty  N Start empty + remember  ⇧⏎ pick + remember  q/Esc cancel ",
       text
     )
   end)
@@ -178,10 +199,7 @@ describe("confirm.build in menu mode", function()
     for _, c in ipairs(out.footer) do
       text = text .. c[1]
     end
-    assert.are.equal(
-      " y Load it  Y Load it + remember  n Start empty  N Start empty + remember  q/Esc/<C-c> cancel ",
-      text
-    )
+    assert.are.equal(" y Load it  Y Load it + remember  n Start empty  N Start empty + remember  q/Esc cancel ", text)
   end)
 end)
 
