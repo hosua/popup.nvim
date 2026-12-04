@@ -28,8 +28,13 @@ for theme in catppuccin ashes one_light; do
   rx "luaeval('(function() require(\"nvconfig\").base46.theme=\"$theme\"; require(\"base46\").load_all_highlights() return 1 end)()')" >/dev/null
   sleep 1.5
   nbg=$(rx "luaeval('string.format(\"%d,%d,%d\", bit.rshift(vim.api.nvim_get_hl(0,{name=\"Normal\",link=false}).bg,16), bit.band(bit.rshift(vim.api.nvim_get_hl(0,{name=\"Normal\",link=false}).bg,8),255), bit.band(vim.api.nvim_get_hl(0,{name=\"Normal\",link=false}).bg,255))')")
-  for what in menu confirm; do
-    if [ "$what" = menu ]; then smoke_keys ":Popup demo" Enter; else
+  for what in menu confirm single notice; do
+    if [ "$what" = menu ]; then smoke_keys ":Popup demo" Enter
+    elif [ "$what" = single ]; then
+      smoke_keys ":lua require('popup.confirm').open({title='Notice', menu=true, choices={{key='o',label='OK',value=1}}, on_choice=function() end})" Enter
+    elif [ "$what" = notice ]; then
+      smoke_keys ":lua require('opentui.ui').notice({'Connection failed', 'host unreachable'}, {level='error', title='SQL', wait=true})" Enter
+    else
       smoke_keys ":lua require('popup.confirm').open({title='Load session', menu=true, remember_keys={'<S-CR>'}, choices={{key='y',label='Load it',value=1},{key='n',label='Start empty',value=2}}, on_choice=function() end})" Enter; fi
     sleep 1
     cap=$(colors)
@@ -37,6 +42,7 @@ for theme in catppuccin ashes one_light; do
     echo "$plain" | grep -qE '<CR>|<Space>|<Esc>|<S-CR>' && fail "$theme/$what: angle-bracket key names in the legend"
     [ "$what" = menu ] && { echo "$plain" | grep -q 'q/Esc' || fail "$theme/menu: legend lacks q/Esc"; }
     [ "$what" = confirm ] && { echo "$plain" | grep -q '⇧⏎' || fail "$theme/confirm: legend lacks ⇧⏎"; }
+    [ "$what" != menu ] && { echo "$plain" | grep -q 'C-c' && fail "$theme/$what: legend lists C-c"; }
     out=$(echo "$cap" | python3 -I "$root/tests/live/cells.py" "$nbg") || { echo "$out"; echo "$plain"; fail "contrast on $theme/$what"; }
     echo "== $theme/$what: $(echo "$out" | sed 's/ at .*//' | tr '\n' ';')"
     smoke_keys q
