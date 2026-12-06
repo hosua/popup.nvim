@@ -152,3 +152,45 @@ describe("hints", function()
     assert.are.same({ " j   down", " gg  first" }, lines)
   end)
 end)
+
+describe("legend separator and key names", function()
+  local function join(chunks)
+    local t = ""
+    for _, c in ipairs(chunks) do
+      t = t .. c[1]
+    end
+    return t
+  end
+
+  it("hints.chunks takes opts.sep, used for the fit as well", function()
+    local h = { { "a", "one" }, { "b", "two" }, { "q", "quit", keep = true } }
+    assert.are.equal(" a one | b two | q quit ", join(hints.chunks(h, 80, { sep = " | " })))
+    assert.are.equal(" a one  b two  q quit ", join(hints.chunks(h, 80)))
+    -- " a one | b two | q quit " is 24 cells: with a 3-cell sep it needs 24, with the default 22
+    assert.are.equal(" a one | q quit ", join(hints.chunks(h, 23, { sep = " | " })))
+    assert.are.equal(" a one  b two  q quit ", join(hints.chunks(h, 23)))
+  end)
+
+  it("hints.SEP is untouched by opts.sep", function()
+    hints.chunks({ { "a", "one" }, { "b", "two" } }, 80, { sep = "|" })
+    assert.are.equal("  ", hints.SEP)
+  end)
+
+  it("legend.footer takes sep and reports the width it needs", function()
+    local chunks, width = legend.footer({ { "a", "one" }, { "b", "two" } }, { sep = " | " })
+    assert.are.equal(" a one | b two ", join(chunks))
+    assert.are.equal(vim.fn.strdisplaywidth " a one | b two ", width)
+  end)
+
+  it("keys.plain writes the names of the icons, and label turns them back", function()
+    local keys = require "popup.keys"
+    assert.are.equal("Enter", keys.plain "⏎")
+    assert.are.equal("S-Enter", keys.plain "⇧⏎")
+    assert.are.equal("Space/Tab", keys.plain "␣/⇥")
+    assert.are.equal("q/Esc", keys.plain "q/<Esc>")
+    assert.are.equal("Enter", keys.plain "<CR>")
+    assert.are.equal("<C-q>", keys.plain "<C-q>")
+    assert.are.equal("j/k/Up/Down", keys.plain "j/k/↑/↓")
+    assert.are.equal(keys.plain "⏎", keys.plain(keys.plain "⏎"))
+  end)
+end)
