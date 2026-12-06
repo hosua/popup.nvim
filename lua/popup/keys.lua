@@ -46,4 +46,35 @@ function M.label(key)
   return (key:gsub("<[^<>]+>", one))
 end
 
+local NAMES = {
+  { "⇧⏎", "S-Enter" },
+  { "⇧⇥", "S-Tab" },
+  { "⇧↓", "S-Down" },
+  { "⇧↑", "S-Up" },
+  { "⏎", "Enter" },
+  { "␣", "Space" },
+  { "⇥", "Tab" },
+  { "⌫", "BS" },
+  { "↑", "Up" },
+  { "↓", "Down" },
+  { "←", "Left" },
+  { "→", "Right" },
+}
+
+--- The same key written with names, for a legend with icons off: `⏎` -> `Enter`,
+--- `␣/⇥` -> `Space/Tab`, `<CR>` -> `Enter`, `q/<Esc>` -> `q/Esc`. Other keys come
+--- back as they are. Pure and idempotent.
+--- @param key string
+--- @return string
+function M.plain(key)
+  if type(key) ~= "string" or key == "" then
+    return key
+  end
+  local shown = M.label(key)
+  for _, pair in ipairs(NAMES) do
+    shown = shown:gsub(pair[1], pair[2])
+  end
+  return shown
+end
+
 return M
