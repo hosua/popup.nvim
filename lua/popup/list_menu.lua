@@ -20,8 +20,16 @@
 ---     on_dismiss = function() end,                        -- q / <Esc>
 ---     dismiss_keys = {},                                  -- default { "q", "<Esc>" }; {} frees both
 ---     border_legend = true,                               -- legend as one line in the bottom border, not rows
+---     legend = { position = "bottom", separator = "  ", icons = true },  -- all optional, see below
+---     title_pos = "center",                               -- "left" | "center" | "right"
 ---     hl = { key = "MyKey" },                             -- rename any group, see HL_KEYS
 ---   }
+---
+--- `legend` styles the key legend (defaults are the look it always had): `position` is
+--- `"bottom"` (the border footer with `border_legend`, else rows under the list), `"top"` (one line
+--- in the top border after the title, whatever `border_legend` says) or `"none"` (no legend at
+--- all); `separator` is the text between two border entries; `icons = false` spells keys as names
+--- (`Enter`, `Space`, `Up`) rather than `⏎ ␣ ↑`. `title_pos` places the title in the top border.
 ---
 --- Item fields: id (any), label, hint (dim text after the label), mark (shows
 --- the "current" check icon and starts the cursor there), level (error|warn|ok|info
@@ -34,6 +42,8 @@ local highlights = require "popup.highlights"
 local legend = require "popup.legend"
 
 local M = {}
+
+local dw = vim.fn.strdisplaywidth
 
 local NS = vim.api.nvim_create_namespace "popup_list_menu"
 
@@ -84,16 +94,44 @@ local function legend_entries(spec)
   return entries
 end
 
---- The legend as border footer chunks plus the width it needs. Pure.
+local POSITIONS = { bottom = true, top = true, none = true }
+
+--- The legend options of a spec, checked. Pure.
+--- @param spec table
+--- @return { position: string|nil, separator: string|nil, icons: boolean }
+local function legend_opts(spec)
+  local o = spec.legend or {}
+  if o.position ~= nil and not POSITIONS[o.position] then
+    error(("list_menu: legend.position is %q: use bottom, top or none"):format(tostring(o.position)), 0)
+  end
+  return { position = o.position, separator = o.separator, icons = o.icons ~= false }
+end
+
+--- How a key is spelled in this spec's legend: icons, or names with `icons = false`.
+--- @param spec table
+--- @return fun(key: string): string
+local function spell(spec)
+  local icons = legend_opts(spec).icons
+  return function(key)
+    return icons and legend.key_label(key) or require("popup.keys").plain(key)
+  end
+end
+
+--- The legend as border footer chunks plus the width it needs. Pure. Empty with `legend.position = "none"`.
 --- @param spec table
 --- @return table[] chunks, integer width
 function M.border_footer(spec)
   local hl = groups_for(spec)
+  local o = legend_opts(spec)
+  if o.position == "none" then
+    return {}, 0
+  end
+  local label = spell(spec)
   local entries = {}
   for i, e in ipairs(legend_entries(spec)) do
-    entries[i] = { key = legend.key_label(e.key), desc = e.desc }
+    entries[i] = { key = label(e.key), desc = e.desc }
   end
-  return legend.footer(entries, { key_hl = hl.key, desc_hl = hl.key_desc })
+  return legend.footer(entries, { key_hl = hl.key, desc_hl = hl.key_desc, sep = o.separator })
 end
 
 --- Build buffer lines plus what is needed to highlight and navigate them.
@@ -152,8 +190,10 @@ function M.build(spec)
     add ""
   end
 
-  if not spec.border_legend then
+  local position = legend_opts(spec).position
+  if not spec.border_legend and position ~= "top" and position ~= "none" then
     local l, spans = legend.rows(legend_entries(spec), {
+      label = spell(spec),
       indent = 2,
       bullet = M.BULLET,
       gap = 2,
@@ -196,14 +236,22 @@ function M.open(spec)
     spans[#spans + 1] =
       { row = m.row, col_start = m.from, col_end = m.to >= 0 and m.to or #lines[m.row + 1], hl = m.hl }
   end
-  local footer, footer_w
-  if spec.border_legend then
+  local position = legend_opts(spec).position
+  local title = " " .. (spec.title or "") .. " "
+  local footer, footer_w, border_w
+  if position == "top" then
+    -- one line in the top border: the title, then the entries
+    local chunks, w = M.border_footer(spec)
+    title = vim.list_extend({ { title } }, chunks)
+    border_w = dw(" " .. (spec.title or "") .. " ") + w
+  elseif spec.border_legend and position ~= "none" then
     footer, footer_w = M.border_footer(spec)
+    border_w = footer_w
   end
   -- The legend lives in the border, so the window is at least as wide as it.
   local rect = geometry.menu(
     geometry.env(),
-    math.max(legend.width(lines), (footer_w or 2) - 2),
+    math.max(legend.width(lines), (border_w or 2) - 2),
     #lines,
     require("popup.config").get().menu_max_height
   )
@@ -213,7 +261,8 @@ function M.open(spec)
     spans = spans,
     ns = NS,
     border = spec.border or "rounded",
-    title = " " .. (spec.title or "") .. " ",
+    title = title,
+    title_pos = spec.title_pos,
     footer = footer,
     winhl = highlights.winhl {
       { "FloatBorder", hl.border },

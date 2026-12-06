@@ -22,6 +22,7 @@ end
 --- @field action_hl string|nil
 --- @field header_hl string|nil
 --- @field title_hl string|nil
+--- @field sep string|nil text between two hints in `chunks` (default `M.SEP`)
 
 --- "o browser  y url"
 --- @param hints PopupHint[]
@@ -91,7 +92,8 @@ end
 
 --- Chunks for nvim_open_win's `footer`, padded with a space each side.
 --- Trailing hints are dropped until it fits `width` cells, except hints
---- marked `keep = true`.
+--- marked `keep = true`. `opts.sep` is the text between two hints (default
+--- `M.SEP`); the fit counts it.
 --- @param hints PopupHint[]
 --- @param width integer
 --- @param opts PopupHintOpts|nil
@@ -99,7 +101,8 @@ end
 function M.chunks(hints, width, opts)
   opts = opts or {}
   local shown = vim.list_slice(hints)
-  while #shown > 1 and dw(" " .. M.text(shown) .. " ") > width do
+  local sep = opts.sep or M.SEP
+  while #shown > 1 and dw(" " .. M.text(shown, sep) .. " ") > width do
     local drop
     for i = #shown, 1, -1 do
       if not shown[i].keep then
@@ -112,7 +115,7 @@ function M.chunks(hints, width, opts)
     end
     table.remove(shown, drop)
   end
-  local out = pieces(shown, M.SEP, " ", opts.key_hl or M.KEY_HL, opts.action_hl or M.ACTION_HL)
+  local out = pieces(shown, sep, " ", opts.key_hl or M.KEY_HL, opts.action_hl or M.ACTION_HL)
   if #out > 0 then
     out[#out][1] = out[#out][1] .. " "
   end

@@ -127,7 +127,8 @@ end
 --- the window with the returned width. Pure.
 --- Entries are `{ key, desc }` or `{ key = , desc = }`.
 --- @param entries (string[]|PopupLegendEntry)[]
---- @param opts { key_hl?: string, desc_hl?: string }|nil
+--- `opts.sep` replaces the two spaces between pairs.
+--- @param opts { key_hl?: string, desc_hl?: string, sep?: string }|nil
 --- @return table[] chunks { text, hl } for nvim_open_win's `footer`
 --- @return integer width display cells the legend needs
 function M.footer(entries, opts)
@@ -139,6 +140,7 @@ function M.footer(entries, opts)
   local chunks = require("popup.hints").chunks(hints, math.huge, {
     key_hl = opts.key_hl or "PopupKey",
     action_hl = opts.desc_hl or "PopupFooter",
+    sep = opts.sep,
   })
   local width = 0
   for _, c in ipairs(chunks) do
