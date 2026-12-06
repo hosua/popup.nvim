@@ -110,6 +110,8 @@ Keys inside the menu (all listed in the legend): `j`/`k`/arrows move, `gg`/`G` j
 
 `border_legend = true` moves the key legend out of the rows into one line in the bottom border (`list_menu.border_footer(spec)` builds it). The window is widened to fit it.
 
+`legend = { position, separator, icons }` styles that legend: `position` is `"bottom"` (default), `"top"` (one line in the top border, after the title) or `"none"`; `separator` goes between entries (default two spaces; `hints.chunks` and `legend.footer` take the same `sep`); `icons = false` spells keys as names (`Enter`, `Space`, `Up`; `popup.keys.plain` does the same for one key). `title_pos = "left"` un-centres the title.
+
 ## Highlight groups
 
 Every group is a `default` link, so a theme or your own `:hi` wins. Importance colours use the Diagnostic groups.
