@@ -131,6 +131,10 @@ describe("list_menu legend options", function()
     return join(v)
   end
 
+  it("announces the options, so a caller can feature-detect them", function()
+    assert.is_true(list_menu.LEGEND_OPTIONS)
+  end)
+
   it("separator is used between entries", function()
     local chunks = list_menu.border_footer(base { legend = { separator = " | " } })
     assert.are.equal(" j/k/↑/↓ move | gg/G first/last | ⏎ select | x reset | q/Esc dismiss ", join(chunks))

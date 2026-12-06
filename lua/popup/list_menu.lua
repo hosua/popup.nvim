@@ -47,6 +47,9 @@ local dw = vim.fn.strdisplaywidth
 
 local NS = vim.api.nvim_create_namespace "popup_list_menu"
 
+--- True when `spec.legend` and `spec.title_pos` are understood (a caller on an older popup.nvim has no such field).
+M.LEGEND_OPTIONS = true
+
 M.MARK_ICON = "\u{f058}" -- nf-fa-check_circle, Mason's installed icon
 M.BLANK_ICON = "  "
 M.BULLET = "•"
