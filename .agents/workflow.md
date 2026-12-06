@@ -65,7 +65,7 @@ Every float, popup and prompt looks like session-mgr's "Load your last session?"
 
 - The title sits in the top border, centered (`title_pos = "center"`), plain text.
 - The key legend is one line in the bottom border (the float `footer`), `key desc` pairs two spaces apart. It is the only place keybinds are listed. Every key that does something is in it, and nothing that does nothing is. The window is at least as wide as the legend, so the border never clips it.
-- Keys use icons, not Vim notation: `⏎` for Enter, `␣` for Space, `⇧⏎` for Shift+Enter. Never `<CR>`, `<Space>` or `<S-CR>`. Other keys stay as text (`j/k`, `Esc`, `Tab`).
+- Keys use icons, not Vim notation: `⏎` for Enter, `␣` for Space, `⇧⏎` for Shift+Enter. Never `<CR>`, `<Space>` or `<S-CR>`. Other keys stay as text (`j/k`, `Esc`, `C-c`, `Tab`).
 - No blocky background on the title or the keys. Foreground color only: the title uses a `FloatTitle`-style group with `bg = NONE`, the key group links to `Special` and the description group to `Comment`, both with no `bg`.
 - Colors are theme-linked highlight groups, never hard-coded hex.
 
