@@ -173,21 +173,77 @@ local function watch()
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = g,
     callback = function()
-      M.apply()
+      M.apply(true)
     end,
   })
   vim.api.nvim_create_autocmd("User", {
     group = g,
     pattern = { "NvThemeReload", "Base46Reload" },
     callback = function()
-      M.apply()
+      M.apply(true)
     end,
   })
 end
 
---- Define the Popup* groups and guard the text ones. Idempotent.
-function M.apply()
+-- Groups whose colours decide the result of apply(): everything the Popup*
+-- groups link to or are guarded against, plus the Popup* groups themselves
+-- (a user or theme override).
+local SIGNATURE_GROUPS
+local function signature_groups()
+  if not SIGNATURE_GROUPS then
+    local seen, list = {}, {}
+    local function add(n)
+      if not seen[n] then
+        seen[n] = true
+        list[#list + 1] = n
+      end
+    end
+    for _, n in ipairs { "Normal", "NormalFloat", "FloatBorder" } do
+      add(n)
+    end
+    for name, base in pairs(M.LINKS) do
+      add(name)
+      add(base)
+    end
+    table.sort(list)
+    SIGNATURE_GROUPS = list
+  end
+  return SIGNATURE_GROUPS
+end
+
+--- Cheap fingerprint of the inputs of apply(): 'background' and the resolved
+--- fg/bg of every input group. Compared as numbers, no string building.
+local function inputs_changed()
+  local last = M._last
+  local groups = signature_groups()
+  local fresh = last == nil
+  local cur = last or {}
+  local i = 1
+  local bg = vim.o.background == "light" and 1 or 0
+  if cur[i] ~= bg then
+    cur[i], fresh = bg, true
+  end
+  for _, n in ipairs(groups) do
+    local h = vim.api.nvim_get_hl(0, { name = n, link = false })
+    local fg, b = h.fg or -1, h.bg or -1
+    if cur[i + 1] ~= fg or cur[i + 2] ~= b then
+      cur[i + 1], cur[i + 2], fresh = fg, b, true
+    end
+    i = i + 2
+  end
+  M._last = cur
+  return fresh
+end
+
+--- Define the Popup* groups and guard the text ones. Idempotent: it does
+--- nothing when the colours it depends on have not changed since the last
+--- call (a theme swap that fires no ColorScheme still changes them).
+--- @param force boolean|nil redo the work even when nothing changed
+function M.apply(force)
   watch()
+  if not inputs_changed() and not force then
+    return
+  end
   -- nvim_set_hl(default = true) can overwrite a group set through the API,
   -- so a guarded group the user set is left out of the defaults.
   local links = {}
@@ -198,6 +254,9 @@ function M.apply()
   end
   M.define(links)
   guard()
+  -- Our own writes changed the inputs: fingerprint the settled state.
+  M._last = nil
+  inputs_changed()
 end
 
 --- 'winhighlight' string from { from, to } pairs, in order.
