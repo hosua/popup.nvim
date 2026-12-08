@@ -1,4 +1,4 @@
-.PHONY: test integration smoke live fmt check
+.PHONY: test integration smoke live fmt check budget
 
 # plenary busted, one headless nvim per spec file.
 test:
@@ -12,6 +12,11 @@ integration:
 
 smoke:
 	@for t in tests/smoke/*.sh; do [ -e "$$t" ] || continue; echo "== $$t"; bash "$$t" || exit 1; done
+
+# Budgets of the Lua base port (CONTRACT.md): each fails until its package lands.
+budget:
+	nvim --headless -u tests/minimal_init.lua \
+	  -c "PlenaryBustedDirectory tests/budget { minimal_init = 'tests/minimal_init.lua', sequential = true }"
 
 fmt:
 	stylua .
