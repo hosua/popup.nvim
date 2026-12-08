@@ -1,0 +1,11 @@
+# Main-thread freeze budget: opening a confirm with 5,000 lines must not block the editor for more than 50 ms in one slice.
+name confirm-stall
+fixture basic
+palettes pinned
+[run]
+stall start
+lua local l = {}; for i = 1, 5000 do l[i] = "line " .. i end; _G.parity_ui().confirm { id = "t.stall", title = "Many lines", lines = l, choices = { { key = "y", label = "yes" } } }
+wait y\s+yes
+stall assert 50
+snap open
+keys Escape

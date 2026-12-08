@@ -4,15 +4,15 @@ size 56x20
 fixture basic
 [run]
 lua _G.parity_ui().confirm { id = "t.warn", title = "Overwrite", level = "warn", lines = { "The file changed on disk since you opened it, so this write replaces someone else's work." }, choices = { { key = "<Space>", label = "overwrite", danger = true }, { key = "r", label = "reload" }, { key = "n", label = "cancel", default = true } } }
-wait Overwrite
+wait space\s+overwrite
 snap warn
 keys Escape
 gone Overwrite
 lua _G.parity_ui().confirm { id = "t.ok", title = "Saved", level = "ok", choices = { { key = "o", label = "ok", default = true } } }
-wait Saved
+wait o\s+ok
 snap ok-no-lines
 keys Escape
 lua _G.parity_ui().confirm { id = "t.info", title = "A title that is far too long for the window it sits in, so the border row must cope", level = "info", lines = { "x" }, choices = { { key = "o", label = "ok", default = true } } }
-wait x
+wait o\s+ok
 snap info-long-title
 keys Escape

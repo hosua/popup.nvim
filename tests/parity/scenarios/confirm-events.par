@@ -1,0 +1,16 @@
+# Autocommand events fired by open and close (the reference window is a terminal buffer, ours a scratch one): reported for review.
+name confirm-events
+fixture basic
+palettes pinned
+[run]
+lua _G.parity_ui().confirm(_G.parity_spec { id = "t.x", title = "Probe", lines = { "body" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) _G.note_k = k end, on_close = function(r) end })
+wait y\s+yes
+keys Escape
+gone Probe
+events start
+lua _G.parity_ui().confirm(_G.parity_spec { id = "t.x", title = "Probe", lines = { "body" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) _G.note_k = k end, on_close = function(r) end })
+wait y\s+yes
+keys Escape
+gone Probe
+events dump open-close
+snap end

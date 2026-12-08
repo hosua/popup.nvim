@@ -1,0 +1,20 @@
+# Three levels deep; the parent is closed while its children are open; focus is given back to the parent while a child is open.
+name stack-levels
+fixture basic
+palettes pinned
+[run]
+lua _G.H1 = _G.parity_ui().list(_G.parity_spec { id = "t.l1", title = "Level one", sections = { { id = "a", title = "A", rows = { { id = "x", label = "row" } } } }, on_close = function(r) end })
+wait row
+lua _G.H2 = _G.parity_ui().confirm(_G.parity_spec { id = "t.l2", parent = true, title = "Level two", choices = { { key = "y", label = "two" } }, on_choice = function() end, on_close = function(r) end })
+wait y\s+two
+lua _G.H3 = _G.parity_ui().confirm(_G.parity_spec { id = "t.l3", parent = true, title = "Level three", choices = { { key = "z", label = "three" } }, on_choice = function() end, on_close = function(r) end })
+wait z\s+three
+snap three-deep
+lua _G.H1:focus(); _G.parity_note("current window is float", vim.api.nvim_win_get_config(0).relative ~= ""); _G.parity_note("L3 open after parent focus", _G.H3:is_open())
+sleep 0.5
+snap after-focus-parent
+lua _G.H1:close()
+sleep 0.8
+lua _G.parity_note("L2 open", _G.H2:is_open()); _G.parity_note("L3 open", _G.H3:is_open())
+trace dump parent-close
+snap all-closed

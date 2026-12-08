@@ -1,0 +1,25 @@
+# A confirm stacked (parent = true) over a list that is smaller than the confirm: how the reference clips and places it.
+name stack-basic
+fixture basic
+palettes pinned
+[run]
+lua _G.parity_ui().list(_G.parity_spec { id = "t.parent", title = "Parent", sections = { { id = "a", title = "Things", rows = { { id = "x", label = "first" }, { id = "y", label = "second" } } } }, on_close = function(r) end })
+wait first
+snap parent
+lua _G.parity_ui().confirm(_G.parity_spec { id = "t.child", parent = true, title = "Child that is wider than its parent", lines = { "A line of text that is much longer than the little list window it was opened over, to see clipping." }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function() end, on_close = function(r) end })
+wait y\s+yes
+snap child-open
+resize 70x20
+sleep 0.6
+snap child-after-resize
+resize 100x30
+sleep 0.4
+keys j
+snap child-moved
+keys Escape
+gone y\s+yes
+snap parent-again
+keys j
+snap parent-moved
+trace dump order
+keys q

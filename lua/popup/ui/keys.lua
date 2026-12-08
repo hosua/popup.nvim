@@ -203,4 +203,120 @@ function M.is_reserved_in(key, o)
   return (o.tabbed and matches(M.RESERVED_TABS, key, norm)) or false
 end
 
+--- Every key a terminal can send, as Neovim names it: the keys a window must swallow because the terminal window it
+--- replaces swallowed them all. Data, not a hand-kept list: `keys.dead()` is what `capture.lua` maps to `<Nop>`; the harness
+--- `keymatrix` step presses each of these (tmux names) and fails when a user mapping fires or anything changes.
+local function dead_list()
+  local out = {}
+  local function add(lhs)
+    out[#out + 1] = lhs
+  end
+  for c = 33, 126 do
+    local ch = string.char(c)
+    add(ch == "<" and "<lt>" or ch == "|" and "<Bar>" or ch)
+  end
+  for _, k in ipairs {
+    "Space",
+    "Tab",
+    "S-Tab",
+    "C-Tab",
+    "M-Tab",
+    "BS",
+    "S-BS",
+    "C-BS",
+    "M-BS",
+    "Del",
+    "Insert",
+    "Home",
+    "End",
+    "PageUp",
+    "PageDown",
+    "Help",
+    "Undo",
+    "NL",
+    "M-CR",
+    "M-Esc",
+  } do
+    add("<" .. k .. ">")
+  end
+  for _, d in ipairs { "Left", "Right", "Up", "Down" } do
+    for _, p in ipairs { "", "S-", "C-", "M-", "C-S-", "M-S-", "C-M-" } do
+      if p ~= "" or d == "Left" or d == "Right" then
+        add("<" .. p .. d .. ">")
+      end
+    end
+  end
+  for _, k in ipairs {
+    "kEnter",
+    "kPlus",
+    "kMinus",
+    "kMultiply",
+    "kDivide",
+    "kPoint",
+    "kComma",
+    "kEqual",
+    "kHome",
+    "kEnd",
+    "kPageUp",
+    "kPageDown",
+    "kUp",
+    "kDown",
+    "kLeft",
+    "kRight",
+    "kOrigin",
+    "kDel",
+  } do
+    add("<" .. k .. ">")
+  end
+  for i = 0, 9 do
+    add("<k" .. i .. ">")
+  end
+  for i = 1, 37 do
+    for _, p in ipairs { "", "S-", "C-", "M-" } do
+      add("<" .. p .. "F" .. i .. ">")
+    end
+  end
+  for c = string.byte "a", string.byte "z" do
+    local l = string.char(c)
+    add("<C-" .. l .. ">")
+    add("<M-" .. l .. ">")
+    add("<M-" .. l:upper() .. ">")
+  end
+  for c = 48, 57 do
+    add("<M-" .. string.char(c) .. ">")
+  end
+  for _, p in ipairs { "\\", "]", "^", "_", "@", "Space", "[" } do
+    add("<C-" .. p .. ">")
+  end
+  for _, p in ipairs { "`", "-", "=", "[", "]", ";", "'", ",", ".", "/", "\\" } do
+    add("<M-" .. p .. ">")
+  end
+  for _, b in ipairs { "Left", "Middle", "Right", "X1", "X2" } do
+    for _, suffix in ipairs { "Mouse", "Drag", "Release" } do
+      if not (b:match "^X" and suffix ~= "Mouse") then
+        add("<" .. b .. suffix .. ">")
+      end
+    end
+  end
+  for n = 2, 4 do
+    for _, b in ipairs { "Left", "Middle", "Right" } do
+      add("<" .. n .. "-" .. b .. "Mouse>")
+    end
+  end
+  for _, d in ipairs { "Up", "Down", "Left", "Right" } do
+    for _, p in ipairs { "", "S-", "C-", "M-" } do
+      add("<" .. p .. "ScrollWheel" .. d .. ">")
+    end
+  end
+  add "<Drop>"
+  return out
+end
+
+local dead
+--- @return string[] lhs of every key the window maps to `<Nop>` (generated once)
+function M.dead()
+  dead = dead or dead_list()
+  return dead
+end
+
 return M
