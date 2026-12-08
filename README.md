@@ -113,6 +113,22 @@ Keys inside the menu (all listed in the legend): `j`/`k`/arrows move, `gg`/`G` j
 
 `legend = { position, separator, icons }` styles that legend: `position` is `"bottom"` (default), `"top"` (one line in the top border, after the title) or `"none"`; `separator` goes between entries (default two spaces; `hints.chunks` and `legend.footer` take the same `sep`); `icons = false` spells keys as names (`Enter`, `Space`, `Up`; `popup.keys.plain` does the same for one key). `title_pos = "left"` un-centres the title.
 
+## popup.ui: the window components
+
+`require("popup.ui")` is the Lua replacement of `require("opentui.ui")`: the same function names and spec schema, drawn
+as plain floats (no Bun, no child process). Status: `confirm` (`ui.confirm`, `.sync`, `.yn`, `.ync`) is done; the other
+kinds raise `popup.ui.<kind> is not implemented yet` until their work package lands.
+
+- Chrome (`popup.ui.window`): centred title in the top border, key legend in the bottom border (bright key, grey
+  description, `⏎ ␣ ⇧⏎` icons), widened to fit the legend, re-laid out on `VimResized`.
+- Body (`popup.ui.rows`): rows of segments painted with extmarks; groups are named after theme tokens
+  (`PopupUI_<fg>_<bg>_<attrs>`) and redefined on every colourscheme change by `popup.ui.theme`.
+- Colours: `popup.ui.theme` resolves tokens from `PopupNormal`, `PopupKey`, `PopupError`, ... with the contrast guard
+  (4.5:1) and defines `PopupUILegendKey`, `PopupUILegendDesc`, `PopupUITitle[Danger|Warn|Ok|Info]`.
+- Settings: `require("popup.ui.config").setup { legend = {...}, rules = {...}, icons = {...}, ui = { min_contrast } }`.
+- Parity: `tests/parity/` holds scenarios and the frames captured from the OpenTUI reference; `bash tests/parity/run.sh`
+  diffs this build against them cell for cell (needs the config's `scripts/parity/parity.py`).
+
 ## Highlight groups
 
 Every group is a `default` link, so a theme or your own `:hi` wins. Importance colours use the Diagnostic groups.
