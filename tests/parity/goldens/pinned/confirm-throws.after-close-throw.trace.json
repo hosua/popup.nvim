@@ -5,8 +5,8 @@
    "y"
   ],
   "call": "on_choice",
-  "in_float": true,
-  "floats": 1
+  "floats": 1,
+  "in_float": true
  },
  {
   "mode": "n",
@@ -14,8 +14,8 @@
    "select"
   ],
   "call": "on_close",
-  "in_float": false,
-  "floats": 0
+  "floats": 0,
+  "in_float": false
  },
  {
   "note": "windows",

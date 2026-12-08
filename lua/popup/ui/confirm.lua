@@ -416,6 +416,10 @@ local function attach(norm, hooks, w, flags)
       w.set_legend(entries, M.drop_order(entries))
       cw, ch = w.size()
     end
+    -- a window too small to draw publishes no legend (the host drew "window too small" and no keys)
+    if cw < M.MIN_SIZE.w or ch < M.MIN_SIZE.h then
+      w.set_legend {}
+    end
     if st.page ~= ch then
       st = M.reduce(st, { type = "page", rows = ch })
       ctl.state = st
@@ -497,7 +501,9 @@ local function attach(norm, hooks, w, flags)
       ctl.unsubscribe()
       ctl.unsubscribe = nil
     end
-    require("popup.ui.cursor").restore(f.win)
+    if flags.hidden then
+      require("popup.ui.cursor").restore(f.win)
+    end
     require("popup.ui.capture").release_paste()
     w.close()
   end

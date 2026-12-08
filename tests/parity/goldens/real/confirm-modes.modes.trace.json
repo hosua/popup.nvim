@@ -4,22 +4,22 @@
   "value": "float"
  },
  {
-  "call": "on_choice",
-  "in_float": false,
-  "mode": "t",
   "args": [
    "<nil>"
   ],
-  "floats": 0
+  "call": "on_choice",
+  "in_float": false,
+  "floats": 0,
+  "mode": "t"
  },
  {
-  "call": "on_close",
-  "in_float": false,
-  "mode": "t",
   "args": [
    "quit"
   ],
-  "floats": 0
+  "call": "on_close",
+  "in_float": false,
+  "floats": 0,
+  "mode": "t"
  },
  {
   "note": "insert: mode after close",
@@ -30,22 +30,22 @@
   "value": "float"
  },
  {
-  "call": "on_choice",
-  "in_float": false,
-  "mode": "t",
   "args": [
    "<nil>"
   ],
-  "floats": 0
+  "call": "on_choice",
+  "in_float": false,
+  "floats": 0,
+  "mode": "t"
  },
  {
-  "call": "on_close",
-  "in_float": false,
-  "mode": "t",
   "args": [
    "quit"
   ],
-  "floats": 0
+  "call": "on_close",
+  "in_float": false,
+  "floats": 0,
+  "mode": "t"
  },
  {
   "note": "visual: mode after close",
@@ -56,22 +56,22 @@
   "value": "a"
  },
  {
-  "call": "on_choice",
-  "in_float": true,
-  "mode": "float",
   "args": [
    "y"
   ],
-  "floats": 2
+  "call": "on_choice",
+  "in_float": true,
+  "floats": 2,
+  "mode": "float"
  },
  {
-  "call": "on_close",
-  "in_float": false,
-  "mode": "n",
   "args": [
    "select"
   ],
-  "floats": 1
+  "call": "on_close",
+  "in_float": false,
+  "floats": 1,
+  "mode": "n"
  },
  {
   "note": "recording: after answer",
