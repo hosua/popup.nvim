@@ -14,152 +14,22 @@ local M = {}
 --- What this copy can do, as booleans, so a plugin feature-detects instead of probing.
 M.features = { confirm = true, esc = true, close_restores_focus = true }
 
+local handle = require "popup.ui.handle"
+
 --- Open handles by id: one window per id.
---- @type table<string, table>
-M.open_lists = {}
-
-local Handle = {}
-Handle.__index = Handle
-
-local function report(h, what, err)
-  vim.schedule(function()
-    vim.notify(("popup.ui: %s of %q failed: %s"):format(what, h.norm.id, tostring(err)), vim.log.levels.ERROR)
-  end)
-end
-
---- @param name string
---- @param ... any
-local function call(h, name, ...)
-  local fn = h.norm[name]
-  if fn then
-    local ok, err = pcall(fn, ...)
-    if not ok then
-      report(h, name, err)
-    end
-  end
-end
-
---- @return boolean
-function Handle:is_open()
-  return not self.closed
-end
-
---- Close the window. `reason` is what `on_close` hears ("quit" by default; "select" after an answer,
---- "replaced" when another window took the id). An unanswered confirm answers `on_choice(nil)` first.
---- @param reason string|nil
-function Handle:close(reason)
-  if self.closed then
-    return
-  end
-  self.closed = true
-  reason = reason or "quit"
-  if M.open_lists[self.norm.id] == self then
-    M.open_lists[self.norm.id] = nil
-  end
-  if self.ctl then
-    self.ctl.close()
-  end
-  local origin = self.origin
-  if self.had_focus and origin and vim.api.nvim_win_is_valid(origin) and vim.api.nvim_get_current_win() ~= origin then
-    pcall(vim.api.nvim_set_current_win, origin)
-  end
-  if not self.answered then
-    self.answered = true
-    call(self, "on_choice", nil)
-  end
-  call(self, "on_close", reason)
-end
-
---- Move the cursor into the window.
-function Handle:focus()
-  if self.ctl and vim.api.nvim_win_is_valid(self.ctl.win) then
-    pcall(vim.api.nvim_set_current_win, self.ctl.win)
-  end
-end
-
---- Give the cursor back to the window it came from.
-function Handle:blur()
-  if self.origin and vim.api.nvim_win_is_valid(self.origin) then
-    pcall(vim.api.nvim_set_current_win, self.origin)
-  end
-end
-
---- Retitle: `h:set_title("Delete?", { danger = true })` draws the title in the danger colour until the next
---- call without `danger`.
---- @param text string|{ text: string|nil, danger: boolean|nil }
---- @param opts { danger: boolean|nil }|nil
-function Handle:set_title(text, opts)
-  if type(text) == "table" then
-    opts = text
-    text = opts.text
-  end
-  self.norm.title = text or self.norm.title
-  if self.ctl then
-    self.ctl.set_title(text, opts and opts.danger)
-  end
-end
-
---- `update { title = , danger = }` is all a confirm changes.
---- @param patch table
-function Handle:update(patch)
-  for k in pairs(patch) do
-    if k ~= "title" and k ~= "danger" then
-      error(("update: a confirm has no %q to change"):format(k), 2)
-    end
-  end
-  self:set_title(patch.title, { danger = patch.danger })
-end
-
-local function wire(norm)
-  local copy = vim.deepcopy(norm, true)
-  for k, v in pairs(copy) do
-    if type(v) == "function" then
-      copy[k] = nil
-    end
-  end
-  return copy
-end
+M.open_lists = handle.open_lists
 
 local function open_confirm(norm)
-  local existing = M.open_lists[norm.id]
-  if existing and not existing.closed then
-    if vim.deep_equal(wire(existing.norm), wire(norm)) then
-      if existing.norm.modal ~= false then
-        existing:focus()
-      end
-      return existing
-    end
-    existing:close "replaced"
-  end
-  local h = setmetatable({ norm = norm, origin = vim.api.nvim_get_current_win() }, Handle)
-  M.open_lists[norm.id] = h
-  local ok, ctl = pcall(confirm.open, norm, {
-    on_choice = function(key)
-      if h.answered then
-        return
-      end
-      h.answered = true
-      call(h, "on_choice", key)
-      h.had_focus = vim.api.nvim_get_current_win() == h.ctl.win
-      h:close "select"
-    end,
-    on_quit = function()
-      if h.closed then
-        return
-      end
-      h.had_focus = h.ctl and vim.api.nvim_get_current_win() == h.ctl.win
-      h:close "quit"
-    end,
-  })
-  if not ok then
-    h.closed = true
-    M.open_lists[norm.id] = nil
-    vim.notify("popup.ui: cannot open the window: " .. tostring(ctl), vim.log.levels.ERROR)
-    call(h, "on_choice", nil)
-    return h
-  end
-  h.ctl = ctl
-  return h
+  return handle.open(norm, function(h)
+    return confirm.open(norm, {
+      on_choice = function(key)
+        h:answer(key)
+      end,
+      on_quit = function()
+        h:quit()
+      end,
+    })
+  end)
 end
 
 --- A question with a few choices. `spec.on_choice(key)` gets the key of the choice, or nil when cancelled.
@@ -269,10 +139,18 @@ M.confirm = setmetatable({
   end,
 })
 
---- The other kinds are separate work packages: calling one says which.
+--- The other kinds are separate work packages. Each one is a module `popup.ui.kinds.<kind>` exporting
+--- `open(spec) -> handle` (built with `popup.ui.handle.open`); until it exists, calling the kind says which package is missing.
 for _, kind in ipairs { "list", "table", "tree", "preview", "tabs", "input", "form", "toast", "notice", "app" } do
-  M[kind] = function()
-    error(("popup.ui.%s is not implemented yet (see CONTRACT.md, work packages)"):format(kind), 2)
+  M[kind] = function(...)
+    local ok, mod = pcall(require, "popup.ui.kinds." .. kind)
+    if not ok then
+      if not tostring(mod):find("module 'popup.ui.kinds." .. kind, 1, true) then
+        error(mod, 2)
+      end
+      error(("popup.ui.%s is not implemented yet (see CONTRACT.md, work packages)"):format(kind), 2)
+    end
+    return mod.open(...)
   end
 end
 

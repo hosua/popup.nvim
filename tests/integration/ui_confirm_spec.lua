@@ -104,6 +104,12 @@ describe("popup.ui.confirm", function()
     ui.has_ui = real
   end)
 
+  it("names the missing work package for a kind that is not ported yet", function()
+    local ok, err = pcall(ui.list, { title = "x" })
+    assert.is_false(ok)
+    assert.matches("popup.ui.list is not implemented yet", err)
+  end)
+
   it("raises with the field path before opening anything", function()
     local n = #vim.api.nvim_list_wins()
     local ok, err = pcall(ui.confirm, { choices = { { key = "y" } } })

@@ -17,3 +17,6 @@
 - **Callback order as before:** answer = `on_choice(key)`, close, `on_close("select")`; cancel = close, focus back,
   `on_choice(nil)`, `on_close("quit")`; replaced by id = same as cancel with reason `replaced`.
 - **Unimplemented kinds raise** with the package name instead of falling back silently.
+- **Kinds register themselves.** `popup.ui.<kind>` loads `popup.ui.kinds.<kind>` on first call and uses its `open(spec)`; the shared
+  handle and the one-window-per-id registry are `popup.ui.handle`. A work package adds a file and never edits `init.lua`, so
+  packages run in parallel without a merge conflict.
