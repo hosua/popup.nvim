@@ -1,0 +1,84 @@
+[
+ {
+  "value": "float",
+  "note": "insert: mode after open"
+ },
+ {
+  "call": "on_choice",
+  "mode": "t",
+  "args": [
+   "<nil>"
+  ],
+  "in_float": false,
+  "floats": 0
+ },
+ {
+  "call": "on_close",
+  "mode": "t",
+  "args": [
+   "quit"
+  ],
+  "in_float": false,
+  "floats": 0
+ },
+ {
+  "value": "n",
+  "note": "insert: mode after close"
+ },
+ {
+  "value": "float",
+  "note": "visual: mode after open"
+ },
+ {
+  "call": "on_choice",
+  "mode": "t",
+  "args": [
+   "<nil>"
+  ],
+  "in_float": false,
+  "floats": 0
+ },
+ {
+  "call": "on_close",
+  "mode": "t",
+  "args": [
+   "quit"
+  ],
+  "in_float": false,
+  "floats": 0
+ },
+ {
+  "value": "n",
+  "note": "visual: mode after close"
+ },
+ {
+  "value": "a",
+  "note": "recording: after open"
+ },
+ {
+  "call": "on_choice",
+  "mode": "float",
+  "args": [
+   "y"
+  ],
+  "in_float": true,
+  "floats": 2
+ },
+ {
+  "call": "on_close",
+  "mode": "n",
+  "args": [
+   "select"
+  ],
+  "in_float": false,
+  "floats": 1
+ },
+ {
+  "value": "a",
+  "note": "recording: after answer"
+ },
+ {
+  "value": "y",
+  "note": "recorded register a"
+ }
+]

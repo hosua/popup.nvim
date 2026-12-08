@@ -60,6 +60,13 @@ describe("popup.ui.confirm.normalize", function()
   end)
 end)
 
+--- legend entries as `{ key, desc }` pairs (the priorities have their own test)
+local function pairs_of(entries)
+  return vim.tbl_map(function(e)
+    return { e.key, e.desc }
+  end, entries)
+end
+
 describe("popup.ui.confirm size, legend and state", function()
   it("sizes the window as opentui.dialog.estimate did (golden 68 x 6)", function()
     local w, h = confirm.estimate(confirm.normalize {
@@ -75,10 +82,32 @@ describe("popup.ui.confirm size, legend and state", function()
     local n = confirm.normalize(spec())
     assert.same(
       { { "y", "yes, run it" }, { "n", "no, cancel" }, { "j/k", "move" }, { "enter", "select" }, { "esc/q", "cancel" } },
-      confirm.legend(n, nil)
+      pairs_of(confirm.legend(n, nil))
     )
     local q = confirm.normalize(spec { choices = { { key = "q", label = "quit" } } })
-    assert.same({ "esc", "cancel" }, confirm.legend(q, nil)[#confirm.legend(q, nil)])
+    local legend = pairs_of(confirm.legend(q, nil))
+    assert.same({ "esc", "cancel" }, legend[#legend])
+  end)
+
+  it(
+    "drops keys from a legend that does not fit in the reference's order: j/k, then enter, then the choices from the end; cancel never",
+    function()
+      local n = confirm.normalize(spec())
+      assert.same({ "j/k", "enter", "n", "y" }, confirm.drop_order(confirm.legend(n, nil)))
+    end
+  )
+
+  it("says the window is too small below 20x3, in the host's own colours", function()
+    local n = confirm.normalize(spec())
+    local view = confirm.render(confirm.init_state(n, 3), { w = 18, h = 3 }, THEME)
+    assert.same(
+      { "window too small:", "18x3, needs 20x3", "" },
+      vim.tbl_map(function(r)
+        return (rows.text(r):gsub("%s+$", ""))
+      end, view.rows)
+    )
+    assert.equals("#fbbf24", view.rows[1][1].fg)
+    assert.equals("#0f172a", view.rows[1][1].bg)
   end)
 
   it("starts on the default, moves clamped, answers by key, enter and cancel", function()
@@ -116,7 +145,7 @@ describe("popup.ui.confirm size, legend and state", function()
     st = confirm.reduce(st, { type = "key", key = "j" })
     assert.equals(1, st.scroll)
     assert.equals(1, st.cursor)
-    assert.equals("scroll", confirm.legend(n, 8)[3][2])
+    assert.equals("scroll", confirm.legend(n, 8)[3].desc)
   end)
 end)
 

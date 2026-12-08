@@ -201,20 +201,42 @@ function M.legend(norm, page)
   local out = {}
   for _, c in ipairs(norm.choices) do
     local k = key_of(c)
-    out[#out + 1] = { k == "return" and "enter" or k, c.label }
+    out[#out + 1] = { key = k == "return" and "enter" or k, desc = c.label, priority = 1 }
   end
   if overflows(norm, page) then
-    out[#out + 1] = { "j/k", "scroll" }
+    out[#out + 1] = { key = "j/k", desc = "scroll", priority = 3 }
   elseif #norm.choices > 1 then
-    out[#out + 1] = { "j/k", "move" }
+    out[#out + 1] = { key = "j/k", desc = "move", priority = 3 }
   end
-  out[#out + 1] = { "enter", "select" }
+  out[#out + 1] = { key = "enter", desc = "select", priority = 2 }
   local q_taken = false
   for _, c in ipairs(norm.choices) do
     q_taken = q_taken or key_of(c) == "q"
   end
-  out[#out + 1] = { q_taken and "esc" or "esc/q", "cancel" }
+  out[#out + 1] = { key = q_taken and "esc" or "esc/q", desc = "cancel", priority = 0 }
   return out
+end
+
+--- Keys in the order they leave a legend that does not fit, first to go first (`legendDropOrder` in ts/src/lib/legend.ts):
+--- highest priority number first, later entries before earlier ones; priority 0 (cancel) never leaves.
+--- @param entries table[] `{ key, desc, priority }`
+--- @return string[]
+function M.drop_order(entries)
+  local list = {}
+  for i, e in ipairs(entries) do
+    if (e.priority or 1) > 0 then
+      list[#list + 1] = { key = e.key, p = e.priority or 1, i = i }
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.p ~= b.p then
+      return a.p > b.p
+    end
+    return a.i > b.i
+  end)
+  return vim.tbl_map(function(x)
+    return x.key
+  end, list)
 end
 
 --- With `fold_case`: the choice a capital letter stands for, when no choice is the capital itself.
@@ -278,6 +300,9 @@ function M.reduce(st, a)
   return st
 end
 
+--- The smallest window a dialog is drawn in (`DIALOG_MIN_SIZE` in ts/src/lib/ui/Window.tsx); below it the window says so.
+M.MIN_SIZE = { w = 20, h = 3 }
+
 -- ---------------------------------------------------------------------------------- view
 --- `<Space>` reads `space`; a plain character keeps its case.
 --- @param key string
@@ -293,6 +318,9 @@ end
 --- @param theme table { tokens, transparent, min_contrast }
 --- @return { rows: table[], choice_rows: integer[] } rows has exactly `size.h` rows of `size.w` cells; choice_rows are 0-based
 function M.render(st, size, theme)
+  if size.w < M.MIN_SIZE.w or size.h < M.MIN_SIZE.h then
+    return { rows = rows.too_small(size, M.MIN_SIZE), choice_rows = {} }
+  end
   local norm = st.norm
   local lines = norm.lines
   local n_choices = #norm.choices
@@ -347,42 +375,6 @@ end
 -- ---------------------------------------------------------------------------------- window
 local NS = vim.api.nvim_create_namespace "popup_ui_confirm"
 
---- Every key that must do nothing while a window has the cursor (a terminal window swallowed them all).
-local function dead_keys()
-  local out = {}
-  for c = 33, 126 do
-    out[#out + 1] = string.char(c)
-  end
-  vim.list_extend(out, {
-    "<Space>",
-    "<Tab>",
-    "<S-Tab>",
-    "<BS>",
-    "<Del>",
-    "<Insert>",
-    "<Left>",
-    "<Right>",
-    "<Home>",
-    "<End>",
-    "<PageUp>",
-    "<PageDown>",
-    "<S-Up>",
-    "<S-Down>",
-    "<LeftMouse>",
-    "<RightMouse>",
-    "<MiddleMouse>",
-    "<2-LeftMouse>",
-    "<ScrollWheelUp>",
-    "<ScrollWheelDown>",
-    "<ScrollWheelLeft>",
-    "<ScrollWheelRight>",
-  })
-  for c = string.byte "a", string.byte "z" do
-    out[#out + 1] = "<C-" .. string.char(c) .. ">"
-  end
-  return out
-end
-
 --- A key as Neovim reports it (`getcharstr`, `keytrans`) to the TUI's key name.
 --- @param ch string
 --- @return string
@@ -399,23 +391,10 @@ end
 --- @param norm table
 --- @param hooks { on_choice: fun(key: string), on_quit: fun(), on_key: fun(lhs: string, action: string)|nil }
 --- @return table ctl `{ win, buf, close, set_title, key(name), redraw }`
-function M.open(norm, hooks)
-  local window = require "popup.ui.window"
+local function attach(norm, hooks, w, flags)
   local theme = require "popup.ui.theme"
   local settings = require "popup.ui.settings"
-  local ew, eh = M.estimate(norm)
-  local width = norm.width or math.min(ew, math.floor(vim.o.columns * 0.92))
-  local height = norm.height or math.min(eh, math.floor(vim.o.lines * 0.92))
-  local w = window.open {
-    title = norm.title or "popup",
-    danger = norm.danger,
-    level = norm.level,
-    legend = M.legend(norm, nil),
-    width = width,
-    height = height,
-    explicit_width = norm.width ~= nil or nil,
-    modal = norm.modal,
-  }
+  local height = select(2, w.size())
   local f = w.float
   local st = M.init_state(norm, height)
   local function tokens()
@@ -429,10 +408,12 @@ function M.open(norm, hooks)
     end
     -- the legend decides the window's width (it is widened to fit), so it goes first
     local _, rows_now = w.size()
-    w.set_legend(M.legend(norm, rows_now))
+    local entries = M.legend(norm, rows_now)
+    w.set_legend(entries, M.drop_order(entries))
     local cw, ch = w.size()
     if ch ~= rows_now then
-      w.set_legend(M.legend(norm, ch))
+      entries = M.legend(norm, ch)
+      w.set_legend(entries, M.drop_order(entries))
       cw, ch = w.size()
     end
     if st.page ~= ch then
@@ -462,11 +443,14 @@ function M.open(norm, hooks)
   redraw()
   -- the cursor is hidden: the band, not the cursor, shows the selection
   require("popup.ui.cursor").hide(f.win)
+  flags.hidden = true
+  require("popup.ui.capture").guard_paste()
+  flags.guarded = true
   -- keys: dead everywhere, then the live ones over them
   local function map(lhs, fn)
-    vim.keymap.set({ "n", "v", "x", "s", "o", "i", "c" }, lhs, fn, { buffer = f.buf, nowait = true, silent = true })
+    vim.keymap.set("n", lhs, fn, { buffer = f.buf, nowait = true, silent = true })
   end
-  for _, lhs in ipairs(dead_keys()) do
+  for _, lhs in ipairs(keys.dead()) do
     map(lhs, "<Nop>")
   end
   local function bind(lhs)
@@ -499,9 +483,10 @@ function M.open(norm, hooks)
       redraw()
     end)
   end)
-  -- leaving the window cancels, as in popup.confirm
-  vim.api.nvim_create_autocmd("WinLeave", {
-    buffer = f.buf,
+  -- Leaving the window does NOT cancel it: opentui's terminal window stayed open when the cursor went elsewhere (a tab switch, a click,
+  -- `nvim_set_current_win`); it ends only by a key, `:q`/`WinClosed`, a replacement or its parent (CONTRACT-behaviour 4).
+  vim.api.nvim_create_autocmd("WinClosed", {
+    pattern = tostring(f.win),
     once = true,
     callback = function()
       vim.schedule(hooks.on_quit)
@@ -513,10 +498,44 @@ function M.open(norm, hooks)
       ctl.unsubscribe = nil
     end
     require("popup.ui.cursor").restore(f.win)
+    require("popup.ui.capture").release_paste()
     w.close()
   end
   function ctl.set_title(text, danger)
     w.set_title(text, danger)
+  end
+  return ctl
+end
+
+--- Open the window for a normalised confirm and wire it. Nothing is left behind when wiring fails (the float, the hidden cursor and
+--- the paste guard are undone before the error goes on).
+--- @param norm table
+--- @param hooks { on_choice: fun(key: string), on_quit: fun() }
+--- @return table ctl
+function M.open(norm, hooks)
+  local window = require "popup.ui.window"
+  local ew, eh = M.estimate(norm)
+  local w = window.open {
+    title = norm.title or "popup",
+    danger = norm.danger,
+    level = norm.level,
+    legend = M.legend(norm, nil),
+    width = norm.width or math.min(ew, math.floor(vim.o.columns * 0.92)),
+    height = norm.height or math.min(eh, math.floor(vim.o.lines * 0.92)),
+    explicit_width = norm.width ~= nil or nil,
+    modal = norm.modal,
+  }
+  local flags = {}
+  local ok, ctl = pcall(attach, norm, hooks, w, flags)
+  if not ok then
+    if flags.guarded then
+      require("popup.ui.capture").release_paste()
+    end
+    if flags.hidden then
+      require("popup.ui.cursor").restore(w.float.win)
+    end
+    pcall(w.close)
+    error(ctl, 0)
   end
   return ctl
 end

@@ -1,0 +1,19 @@
+# Handle methods and callbacks from other contexts: a coroutine, and re-entrancy from a callback.
+# (A luv callback is NOT here: in the reference `h:close()` from a fast event raised E5560 and did nothing; popup.ui marshals it onto the
+# main loop instead, a deliberate superset, difference D7, covered by tests/integration/ui_confirm_spec.lua.)
+name confirm-context
+fixture basic
+[run]
+lua local co = coroutine.wrap(function() local h = _G.parity_ui().confirm(_G.parity_spec { id = "t.co", title = "Co", lines = { "x" }, choices = { { key = "y", label = "yes" } }, on_close = function() end }); coroutine.yield(); h:set_title("Co2") end); co(); vim.defer_fn(function() co() end, 50)
+sleep 0.8
+expect vim.api.nvim_win_get_config(vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins())[1]).title[1][1] => " Co2 "
+keys Escape
+gone Co2
+sleep 1
+lua _G.parity_trace_reset(); _G.parity_ui().confirm(_G.parity_spec { id = "t.re", title = "First", lines = { "a" }, choices = { { key = "y", label = "yes" } }, on_choice = function() _G.parity_ui().confirm(_G.parity_spec { id = "t.re2", title = "Second", choices = { { key = "z", label = "zed" } }, on_choice = function() end }) end })
+wait y\s+yes
+keys y
+wait z\s+zed
+trace dump reentrant
+keys z
+gone Second

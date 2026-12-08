@@ -1,0 +1,12 @@
+# The same screens at many terminal sizes, including a width just either side of the legend's break point.
+name confirm-sweep
+sweep 100x30,80x24,60x20,70x20,71x20,40x12,120x50,20x6
+fixture basic
+palettes pinned
+[run]
+lua _G.parity_ui().confirm { id = "t.sweep", title = "Delete these files?", level = "warn", lines = { "Three files will be moved to the trash and can be restored from there until it is emptied." }, choices = { { key = "y", label = "move to trash" }, { key = "n", label = "keep them", default = true }, { key = "d", label = "delete for good", danger = true } } }
+sleep 1.5
+snap open
+keys k
+snap moved
+keys Escape

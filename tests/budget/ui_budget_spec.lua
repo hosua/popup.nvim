@@ -102,4 +102,41 @@ describe("popup.ui budgets", function()
     assert.is_true((collectgarbage "count" - before) / 1024 <= 15)
     assert.is_truthy(view)
   end)
+
+  it(
+    "confirm: 20 open/close cycles leave the editor where it was (heap <= 1 MB, no extmarks, no windows, bounded groups)",
+    function()
+      local ui = require "popup.ui"
+      local function cycle()
+        local h = ui.confirm {
+          id = "budget.soak",
+          title = "Soak",
+          lines = { "a", "b" },
+          choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } },
+        }
+        vim.api.nvim_feedkeys(vim.keycode "y", "x", false)
+        vim.wait(50, function()
+          return not h:is_open()
+        end)
+      end
+      cycle() -- warm: modules, namespaces, highlight groups exist after one
+      collectgarbage "collect"
+      collectgarbage "collect"
+      local heap, wins, bufs = collectgarbage "count", #vim.api.nvim_list_wins(), #vim.api.nvim_list_bufs()
+      local groups = #vim.fn.getcompletion("PopupUI", "highlight")
+      for _ = 1, 20 do
+        cycle()
+      end
+      collectgarbage "collect"
+      collectgarbage "collect"
+      assert.is_true(
+        (collectgarbage "count" - heap) / 1024 <= 1,
+        ("heap grew %.2f MB"):format((collectgarbage "count" - heap) / 1024)
+      )
+      assert.equals(wins, #vim.api.nvim_list_wins())
+      assert.equals(bufs, #vim.api.nvim_list_bufs())
+      assert.equals(groups, #vim.fn.getcompletion("PopupUI", "highlight"))
+      assert.equals(0, vim.tbl_count(require("popup.ui").open_lists))
+    end
+  )
 end)

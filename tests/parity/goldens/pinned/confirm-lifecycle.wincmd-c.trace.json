@@ -1,0 +1,24 @@
+[
+ {
+  "in_float": false,
+  "floats": 0,
+  "mode": "n",
+  "args": [
+   "<nil>"
+  ],
+  "call": "on_choice"
+ },
+ {
+  "in_float": false,
+  "floats": 0,
+  "mode": "n",
+  "args": [
+   "quit"
+  ],
+  "call": "on_close"
+ },
+ {
+  "value": 0,
+  "note": "wincmd c: floats"
+ }
+]

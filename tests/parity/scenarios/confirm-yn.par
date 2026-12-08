@@ -4,13 +4,13 @@ size 100x30
 fixture basic
 [run]
 lua _G.answer = "none"; _G.parity_ui().confirm.yn("Delete 3 files?\nThis moves them to the trash.", function(c) _G.answer = c or "nil" end)
-wait Delete 3 files
+wait y\s+yes
 snap open
 type q
 gone Delete 3 files
 expect _G.answer => "nil"
 lua _G.parity_ui().confirm.ync("Save before closing?", function(c) _G.answer = c or "nil" end, { title = "Unsaved", level = "warn" })
-wait Save before closing
+wait y\s+yes
 snap ync-warn
 type C
 gone Save before closing

@@ -18,10 +18,9 @@ local Handle = {}
 Handle.__index = Handle
 M.Handle = Handle
 
+--- A callback that raised: reported, never rethrown (opentui.session `call`): the window goes on as if it returned.
 local function report(h, what, err)
-  vim.schedule(function()
-    vim.notify(("popup.ui: %s of %q failed: %s"):format(what, h.norm.id, tostring(err)), vim.log.levels.ERROR)
-  end)
+  vim.notify(("popup.ui: %s of %q failed: %s"):format(what, h.norm.id, tostring(err)), vim.log.levels.ERROR)
 end
 
 --- @param name string
@@ -53,18 +52,35 @@ function Handle:close(reason)
   if M.open_lists[self.norm.id] == self then
     M.open_lists[self.norm.id] = nil
   end
-  if self.ctl then
-    self.ctl.close()
+  local function close_window()
+    if self.ctl then
+      local ok, err = pcall(self.ctl.close)
+      if not ok then
+        report(self, "close", err)
+      end
+    end
+    local origin = self.origin
+    if self.had_focus and origin and vim.api.nvim_win_is_valid(origin) and vim.api.nvim_get_current_win() ~= origin then
+      pcall(vim.api.nvim_set_current_win, origin)
+    end
   end
-  local origin = self.origin
-  if self.had_focus and origin and vim.api.nvim_win_is_valid(origin) and vim.api.nvim_get_current_win() ~= origin then
-    pcall(vim.api.nvim_set_current_win, origin)
+  -- A replaced window outlives the call that replaced it (the reference tore it down after its grace timer: `open` returned with
+  -- both floats up): closed and announced one tick later, so `open` never changes the window list under its caller's feet.
+  if reason ~= "replaced" then
+    close_window()
   end
-  if not self.answered then
-    self.answered = true
-    call(self, ANSWER[self.norm.kind], nil)
-  end
-  call(self, "on_close", reason)
+  -- What the reference did: the window is gone and focus is back before anyone is told, and the telling is a later tick
+  -- (never re-entrant: `ui.confirm(a)` then `ui.confirm(b)` with one id returns before `a` hears "replaced").
+  vim.schedule(function()
+    if reason == "replaced" then
+      close_window()
+    end
+    if not self.answered then
+      self.answered = true
+      call(self, ANSWER[self.norm.kind], nil)
+    end
+    call(self, "on_close", reason)
+  end)
 end
 
 --- Move the cursor into the window.
@@ -153,6 +169,12 @@ function M.open(norm, create)
     end
     existing:close "replaced"
   end
+  -- A window is always entered in normal mode (opentui's terminal window ended Insert and Visual; CONTRACT-behaviour 5): leave
+  -- Insert, Replace, Visual and Select first, synchronously, so the reducers and maps below see a normal-mode editor.
+  if vim.api.nvim_get_mode().mode:find "^[iRvVsS\22\19]" then
+    vim.cmd "stopinsert"
+    vim.api.nvim_feedkeys(vim.keycode "<Esc>", "nx", false)
+  end
   local h = setmetatable({ norm = norm, origin = vim.api.nvim_get_current_win() }, Handle)
   M.open_lists[norm.id] = h
   local ok, ctl = pcall(create, h)
@@ -165,6 +187,22 @@ function M.open(norm, create)
   end
   h.ctl = ctl
   return h
+end
+
+-- Every method may be called from any context. In a luv callback (a "fast event") the editor API is off limits (E5560), so the
+-- call is marshalled onto the main loop; anywhere else it runs now. Nothing is ever called back from inside `open`.
+for _, name in ipairs { "close", "focus", "blur", "set_title", "update", "answer", "quit" } do
+  local method = Handle[name]
+  Handle[name] = function(self, ...)
+    if vim.in_fast_event() then
+      local args = vim.F.pack_len(...)
+      vim.schedule(function()
+        method(self, vim.F.unpack_len(args))
+      end)
+      return
+    end
+    return method(self, ...)
+  end
 end
 
 return M

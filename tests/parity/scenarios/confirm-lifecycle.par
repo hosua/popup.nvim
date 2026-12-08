@@ -1,0 +1,38 @@
+# Ways the window ends that are not a key: :q, <C-w>c, :only, :bdelete, a tab switch, a replacement. What the reference did is the spec.
+name confirm-lifecycle
+fixture basic
+[run]
+lua _G.parity_ui().confirm(_G.parity_spec { id = "t.x", title = "Probe", lines = { "body" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) _G.note_k = k end, on_close = function(r) end })
+wait y\s+yes
+ex q
+sleep 0.4
+lua _G.parity_note("q: wins", #vim.api.nvim_list_wins()); _G.parity_note("q: floats", #vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins()))
+trace dump q
+lua _G.parity_trace_reset(); _G.parity_ui().confirm(_G.parity_spec { id = "t.x", title = "Probe", lines = { "body" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) _G.note_k = k end, on_close = function(r) end })
+wait y\s+yes
+ex wincmd c
+sleep 0.4
+lua _G.parity_note("wincmd c: floats", #vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins()))
+trace dump wincmd-c
+lua _G.parity_trace_reset(); _G.parity_ui().confirm(_G.parity_spec { id = "t.x", title = "Probe", lines = { "body" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) _G.note_k = k end, on_close = function(r) end })
+wait y\s+yes
+lua _G.parity_note("only: result", select(2, pcall(vim.cmd, "only")) ~= nil)
+sleep 0.4
+lua _G.parity_note("only: floats", #vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins()))
+trace dump only
+lua _G.parity_trace_reset(); _G.parity_ui().confirm(_G.parity_spec { id = "t.x", title = "Probe", lines = { "body" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) _G.note_k = k end, on_close = function(r) end })
+wait y\s+yes
+ex tabnew
+sleep 0.4
+lua _G.parity_note("tabnew: tabs", #vim.api.nvim_list_tabpages()); _G.parity_note("tabnew: floats on this tab", #vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_tabpage_list_wins(0)))
+ex tabclose
+sleep 0.4
+lua _G.parity_note("tabclose: floats", #vim.tbl_filter(function(w) return vim.api.nvim_win_get_config(w).relative ~= "" end, vim.api.nvim_list_wins())); _G.parity_note("tabclose: guicursor", vim.o.guicursor ~= "")
+trace dump tab
+lua _G.parity_trace_reset(); _G.parity_ui().confirm(_G.parity_spec { id = "t.x", title = "Probe", lines = { "body" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) _G.note_k = k end, on_close = function(r) end })
+wait y\s+yes
+lua _G.parity_ui().confirm(_G.parity_spec { id = "t.x", title = "Replaced by", lines = { "other" }, choices = { { key = "o", label = "ok", default = true } }, on_choice = function(k) end, on_close = function(r) end }); _G.parity_note("open returned", #vim.api.nvim_list_wins())
+sleep 0.4
+trace dump replaced
+keys Escape
+gone Replaced by

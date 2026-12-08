@@ -28,7 +28,6 @@ local legend_hl = { key_hl = "PopupUILegendKey", desc_hl = "PopupUILegendDesc" }
 function M.open(opts)
   local cfg = require("popup.ui.config").get()
   local theme = require "popup.ui.theme"
-  theme.resolve()
   local level = levels.resolve(opts.level) or (opts.danger and "danger" or nil)
   local base_level = level
   local title_text = opts.title
@@ -80,13 +79,24 @@ function M.open(opts)
     footer = chunks,
     footer_pos = "center",
     title_pos = settings.title_pos(),
-    filetype = "popup-ui",
     enter = modal,
     zindex = opts.zindex or 60,
     relative_win = opts.relative_win,
     wo = { winfixbuf = true },
     winhl = require("popup.highlights").WINHL .. ",FloatTitle:" .. levels.title_group(level),
   }
+
+  -- the filetype is set with FileType ignored: no ftplugin, LSP attach or user FileType autocmd runs for a UI buffer (CONTRACT-behaviour 10)
+  do
+    local ei = vim.o.eventignore
+    vim.o.eventignore = "FileType"
+    vim.bo[f.buf].filetype = "popup-ui"
+    vim.o.eventignore = ei
+  end
+  -- Resolved with the float in place and current, as opentui's host did when it mounted: the reads of `FloatTitle` and
+  -- `FloatFooter` then go through the window's winhighlight (`FloatTitle:PopupUITitle...`), not the theme's own groups. That
+  -- is what decides whether the contrast guard fires (base46 gives FloatFooter a background the float never shows). Parity depends on it.
+  theme.resolve()
 
   local function refresh()
     if not float.is_open(f) then
