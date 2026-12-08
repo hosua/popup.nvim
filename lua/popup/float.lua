@@ -4,6 +4,7 @@
 --- highlights and geometry on screen.
 local borders = require "popup.borders"
 local geometry = require "popup.geometry"
+local heap = require "popup.heap"
 local highlights = require "popup.highlights"
 
 local M = {}
@@ -69,6 +70,7 @@ function M.open(opts)
     noautocmd = opts.noautocmd,
   }
   local win = vim.api.nvim_open_win(buf, opts.enter ~= false, cfg)
+  heap.track(win)
   vim.wo[win].winhighlight = opts.winhl or highlights.WINHL
   vim.wo[win].wrap = false
   vim.wo[win].cursorline = false
@@ -244,21 +246,40 @@ function M.toast(lines, opts)
     noautocmd = true,
     zindex = 60,
   })
+  heap.track(win)
   vim.wo[win].winhighlight = opts.winhl or "FloatBorder:PopupInfo"
   local closed = false
+  -- One group per toast, deleted when it goes: an `once` autocommand leaves only when its event
+  -- fires, so a toast that timed out while the cursor rested kept three of them (and their closure).
+  local group
   local function close()
     if closed then
       return
     end
     closed = true
+    if group then
+      pcall(vim.api.nvim_del_augroup_by_id, group)
+    end
     if vim.api.nvim_win_is_valid(win) then
       vim.api.nvim_win_close(win, true)
     end
   end
   if opts.close_on_activity ~= false then
+    group = vim.api.nvim_create_augroup("popup_toast_" .. win, { clear = true })
     vim.api.nvim_create_autocmd({ "CursorMoved", "InsertEnter", "BufLeave", "WinScrolled" }, {
+      group = group,
       once = true,
       callback = close,
+    })
+    -- the window may go some other way (:only, a plugin): the group goes with it
+    vim.api.nvim_create_autocmd("WinClosed", {
+      group = group,
+      pattern = tostring(win),
+      once = true,
+      callback = function()
+        closed = true
+        pcall(vim.api.nvim_del_augroup_by_id, group)
+      end,
     })
   end
   vim.defer_fn(close, opts.timeout_ms)
@@ -284,6 +305,7 @@ function M.note(lines, opts)
     max_width = opts.max_width or 80,
     wrap = true,
   })
+  heap.track(win)
   vim.wo[win].winhighlight = opts.winhl or "NormalFloat:PopupNormal,FloatBorder:PopupBorder"
   if opts.subject then
     local r, s, e = unpack(opts.subject)

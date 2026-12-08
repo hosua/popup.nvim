@@ -8,6 +8,7 @@
 --- M.UNSUPPORTED and warn once.
 local borders = require "popup.borders"
 local geometry = require "popup.geometry"
+local heap = require "popup.heap"
 
 local M = {}
 
@@ -34,7 +35,6 @@ M.UNSUPPORTED = {
 
 --- @class PopupState
 --- @field opts table merged Vim options
---- @field lines string[] text as stored (without padding)
 --- @field own_buf boolean
 --- @field done boolean callbacks already ran
 
@@ -304,7 +304,10 @@ function M.create(what, vim_options)
   end
 
   local cfg = M.config(content_size(shown), o, live_env())
+  -- `o.lines` only sized the window; keeping it would hold a padded copy of the text for as long as the popup lives
+  o.lines = nil
   local win = vim.api.nvim_open_win(buf, o.enter == true, cfg)
+  heap.track(win)
   vim.wo[win].wrap = o.wrap ~= false
   vim.wo[win].cursorline = o.cursorline == true
   if o.highlight then
@@ -316,7 +319,7 @@ function M.create(what, vim_options)
     end)
   end
 
-  registry[win] = { opts = o, lines = lines, own_buf = own, done = false }
+  registry[win] = { opts = o, own_buf = own, done = false }
   vim.api.nvim_create_autocmd("WinClosed", {
     pattern = tostring(win),
     once = true,
@@ -349,7 +352,9 @@ function M.move(win, vim_options)
   st.opts = vim.tbl_extend("force", st.opts, vim_options or {})
   local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
   st.opts.lines = lines
-  vim.api.nvim_win_set_config(win, M.config(content_size(lines), st.opts, live_env()))
+  local cfg = M.config(content_size(lines), st.opts, live_env())
+  st.opts.lines = nil
+  vim.api.nvim_win_set_config(win, cfg)
 end
 
 --- Replace a popup's text (keeps its padding). Only for popups that own
@@ -361,14 +366,15 @@ function M.settext(win, text)
   if not st or not st.own_buf then
     error "popup.settext: only popups created from text own their buffer"
   end
-  st.lines = M.to_lines(text)
-  local shown = M.pad(st.lines, st.opts.padding)
+  local shown = M.pad(M.to_lines(text), st.opts.padding)
   local buf = vim.api.nvim_win_get_buf(win)
   vim.bo[buf].modifiable = true
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, shown)
   vim.bo[buf].modifiable = false
   st.opts.lines = shown
-  vim.api.nvim_win_set_config(win, M.config(content_size(shown), st.opts, live_env()))
+  local cfg = M.config(content_size(shown), st.opts, live_env())
+  st.opts.lines = nil
+  vim.api.nvim_win_set_config(win, cfg)
 end
 
 --- @param win integer
@@ -407,9 +413,7 @@ function M.getoptions(win)
   if not st then
     return nil
   end
-  local o = vim.deepcopy(st.opts)
-  o.lines = nil
-  return o
+  return vim.deepcopy(st.opts)
 end
 
 return M
