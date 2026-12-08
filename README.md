@@ -65,6 +65,7 @@ Differences from upstream: borders are Neovim's native ones, not extra windows, 
 | `popup.borders` | `box`, `expand_chars`, `to_native`, `resolve`, `default`, `visible`. |
 | `popup.geometry` | `env`, `editor`, `centered`, `fractional`, `list`, `menu`, `toast`, `fit`. Pure given an `env`. |
 | `popup.highlights` | `define(groups)`, `apply()`, `winhl(pairs)`, `LINKS`, `WINHL`. |
+| `popup.heap` | `release()`, `track(win)`. Tells opentui.nvim to give Neovim's freed heap back after a popup window closes (see Memory). |
 
 Confirm menu. With `menu = true` the choices are rows you move over:
 
@@ -141,6 +142,13 @@ require("popup").setup {
   warn_unsupported = true,
 }
 ```
+
+## Memory
+
+- A popup is a buffer and a window; closing it frees both, but glibc keeps the freed chunks that sit below a live one, so Neovim's resident size stays at its high-water mark (300 popups of 200 lines: +26M after `popup.clear()`).
+- popup.nvim tracks the windows it opens with one `WinClosed` autocommand. When one goes it asks `opentui.heap` (opentui.nvim) for a debounced collection and `malloc_trim`: the same call as 300 popups, then +2M instead of +26M.
+- Nothing happens without opentui.nvim, and `require("opentui").setup { trim_heap = false }` turns it off.
+- The registry keeps no copy of a popup's text, and a toast keeps no autocommand once it is gone.
 
 ## Health
 
