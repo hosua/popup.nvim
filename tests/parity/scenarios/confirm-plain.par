@@ -1,0 +1,19 @@
+# A plain confirm: no level, two choices, "keep" is the default. Moves with j/k and answers with a key.
+name confirm-plain
+size 100x30
+fixture basic
+[run]
+lua _G.answer = "none"; _G.closed = "none"; _G.parity_ui().confirm { id = "t.plain", title = "Discard changes", lines = { "3 buffers have unsaved changes.", "Discarding them cannot be undone." }, choices = { { key = "y", label = "discard" }, { key = "n", label = "keep", default = true } }, on_choice = function(k) _G.answer = k or "nil" end, on_close = function(r) _G.closed = r end }
+wait Discard changes
+snap open
+keys k
+snap moved-up
+keys j
+keys j
+snap moved-down
+keys k
+keys Enter
+gone Discard changes
+expect _G.answer => "y"
+expect _G.closed => "select"
+snap closed
