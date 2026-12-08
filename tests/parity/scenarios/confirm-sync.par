@@ -4,6 +4,9 @@ fixture basic
 [run]
 lua _G.sync_result = "pending"; vim.defer_fn(function() _G.sync_result = _G.parity_ui().confirm.sync { id = "t.sync", title = "Sync", lines = { "wait" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } } } end, 50)
 wait y\s+yes
+# D8: while the dialog waits the reference leaves its terminal cursor visible where the origin window's cursor was (stale: the editor
+# is blocked and does not move it); popup.ui hides the cursor like every other window.
+known cursor D8
 snap waiting
 type y
 gone Sync

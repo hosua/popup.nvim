@@ -1,21 +1,21 @@
 [
  {
   "floats": 1,
-  "in_float": true,
   "call": "on_choice",
   "mode": "float",
   "args": [
    "y"
-  ]
+  ],
+  "in_float": true
  },
  {
   "floats": 1,
-  "in_float": false,
   "call": "on_close",
   "mode": "n",
   "args": [
    "select"
-  ]
+  ],
+  "in_float": false
  },
  {
   "value": 2,

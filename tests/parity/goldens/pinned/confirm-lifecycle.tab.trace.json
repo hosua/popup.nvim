@@ -1,18 +1,18 @@
 [
  {
-  "value": 2,
-  "note": "tabnew: tabs"
+  "note": "tabnew: tabs",
+  "value": 2
  },
  {
-  "value": 0,
-  "note": "tabnew: floats on this tab"
+  "note": "tabnew: floats on this tab",
+  "value": 0
  },
  {
-  "value": 1,
-  "note": "tabclose: floats"
+  "note": "tabclose: floats",
+  "value": 1
  },
  {
-  "value": true,
-  "note": "tabclose: guicursor"
+  "note": "tabclose: guicursor",
+  "value": true
  }
 ]

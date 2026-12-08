@@ -4,21 +4,21 @@
   "note": "open returned"
  },
  {
-  "floats": 1,
+  "args": [
+   "<nil>"
+  ],
   "call": "on_choice",
   "mode": "float",
   "in_float": true,
-  "args": [
-   "<nil>"
-  ]
+  "floats": 1
  },
  {
-  "floats": 1,
+  "args": [
+   "replaced"
+  ],
   "call": "on_close",
   "mode": "float",
   "in_float": true,
-  "args": [
-   "replaced"
-  ]
+  "floats": 1
  }
 ]

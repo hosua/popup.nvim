@@ -1,21 +1,21 @@
 [
  {
-  "floats": 0,
+  "args": [
+   "<nil>"
+  ],
   "call": "on_choice",
   "mode": "n",
   "in_float": false,
-  "args": [
-   "<nil>"
-  ]
+  "floats": 0
  },
  {
-  "floats": 0,
+  "args": [
+   "quit"
+  ],
   "call": "on_close",
   "mode": "n",
   "in_float": false,
-  "args": [
-   "quit"
-  ]
+  "floats": 0
  },
  {
   "value": 1,
