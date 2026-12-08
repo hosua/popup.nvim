@@ -1,0 +1,17 @@
+# Esc cancels: on_choice(nil) and on_close("quit"). A capital answers as its lowercase choice with fold_case.
+name confirm-cancel
+size 100x30
+fixture basic
+[run]
+lua _G.answer = "none"; _G.closed = "none"; _G.parity_ui().confirm { id = "t.cancel", title = "Quit", fold_case = true, lines = { "Really quit?" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) _G.answer = k or "nil" end, on_close = function(r) _G.closed = r end }
+wait Really quit
+snap open
+keys Escape
+gone Really quit
+expect _G.answer => "nil"
+expect _G.closed => "quit"
+lua _G.answer = "none"; _G.parity_ui().confirm { id = "t.cancel", title = "Quit", fold_case = true, lines = { "Really quit?" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) _G.answer = k or "nil" end }
+wait Really quit
+type Y
+gone Really quit
+expect _G.answer => "y"

@@ -8,7 +8,7 @@
 ---
 --- Shared UI components, loaded on first use:
 ---   popup.float, popup.list_menu, popup.confirm, popup.legend, popup.hints,
----   popup.borders, popup.geometry, popup.highlights
+---   popup.borders, popup.geometry, popup.highlights, popup.ui
 ---
 --- setup() is optional: every entry point resolves the config on first use.
 local create = require "popup.create"
@@ -39,6 +39,7 @@ local LAZY = {
   borders = true,
   geometry = true,
   highlights = true,
+  ui = true,
 }
 
 return setmetatable(M, {

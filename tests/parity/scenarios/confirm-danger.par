@@ -1,0 +1,15 @@
+# The danger confirm from lua/configs/danger.lua: red title, two choices, "no" is the default.
+name confirm-danger
+size 100x30
+fixture basic
+nvim_args a.txt
+[run]
+lua require("configs.danger").ask(":Gitsigns reset_buffer", require("configs.danger").gitsigns_reason("reset_buffer"), function() end)
+wait Run :Gitsigns reset_buffer
+snap open
+keys k
+snap cursor-yes
+keys j
+keys Escape
+gone Run :Gitsigns
+snap closed
