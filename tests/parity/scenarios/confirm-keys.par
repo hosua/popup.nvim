@@ -1,0 +1,13 @@
+# Every key a terminal can send, with the window open: nothing changes, no user mapping fires.
+name confirm-keys
+fixture basic
+[run]
+lua _G.parity_ui().confirm { id = "t.keys", title = "Keys", lines = { "body" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } } }
+wait n\s+no
+keymatrix j k q y n C-z
+snap after-matrix
+paste pasted text\nsecond line
+snap after-paste
+expect #vim.api.nvim_buf_get_lines(vim.api.nvim_list_bufs()[1], 0, -1, false) => 4
+keys Escape
+gone Keys

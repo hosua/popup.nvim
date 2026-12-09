@@ -1,0 +1,10 @@
+# A seeded random key sequence on both builds: the frame after every step must be equal.
+name confirm-fuzz
+fixture basic
+palettes pinned
+[run]
+lua local l = {}; for i = 1, 14 do l[i] = "line " .. i end; _G.parity_ui().confirm(_G.parity_spec { id = "t.fuzz", title = "Fuzz", lines = l, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true }, { key = "m", label = "maybe" } }, on_choice = function() end, on_close = function() end })
+wait n\s+no
+fuzz seed=7 n=18 keys=j,k,Down,Up,x,Space,Tab,C-d,Left name=f snap=every
+trace dump fuzz
+keys Escape

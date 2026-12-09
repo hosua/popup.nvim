@@ -1,0 +1,15 @@
+# Resize while open: the window follows, before and after.
+name confirm-resize
+fixture basic
+palettes pinned
+[run]
+lua _G.parity_ui().confirm { id = "t.resize", title = "Resize", lines = { "A line that is long enough to be clipped when the terminal gets narrow enough, which it will." }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } } }
+wait n\s+no
+snap wide
+resize 50x16
+sleep 0.6
+snap narrow
+resize 100x30
+sleep 0.6
+snap wide-again
+keys Escape

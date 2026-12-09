@@ -1,0 +1,24 @@
+[
+ {
+  "note": "open returned",
+  "value": 3
+ },
+ {
+  "floats": 1,
+  "args": [
+   "<nil>"
+  ],
+  "call": "on_choice",
+  "mode": "float",
+  "in_float": true
+ },
+ {
+  "floats": 1,
+  "args": [
+   "replaced"
+  ],
+  "call": "on_close",
+  "mode": "float",
+  "in_float": true
+ }
+]

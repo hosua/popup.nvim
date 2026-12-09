@@ -1,0 +1,20 @@
+[
+ {
+  "floats": 1,
+  "in_float": true,
+  "args": [
+   "<nil>"
+  ],
+  "mode": "float",
+  "call": "on_choice"
+ },
+ {
+  "floats": 1,
+  "in_float": true,
+  "args": [
+   "quit"
+  ],
+  "mode": "float",
+  "call": "on_close"
+ }
+]

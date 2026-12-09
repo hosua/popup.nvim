@@ -1,0 +1,20 @@
+# A callback that throws: what the reference did. on_choice raises; the window still closes; the error is reported once.
+name confirm-throws
+fixture basic
+[run]
+lua _G.parity_ui().confirm(_G.parity_spec { id = "t.throw", title = "Throw", lines = { "body" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } }, on_choice = function(k) error("boom " .. tostring(k), 0) end, on_close = function(r) end })
+wait y\s+yes
+keys y
+gone Throw
+sleep 0.5
+lua _G.parity_note("windows", #vim.api.nvim_list_wins()); _G.parity_note("mode", _G.parity_mode()); _G.parity_note("error-reported", vim.fn.execute("messages"):find("boom y", 1, true) ~= nil)
+trace dump after-throw
+keys Escape
+gone Error
+lua _G.parity_trace_reset(); _G.parity_ui().confirm(_G.parity_spec { id = "t.throw2", title = "Throw close", lines = { "body" }, choices = { { key = "y", label = "yes" } }, on_choice = function(k) end, on_close = function(r) error("close boom " .. r, 0) end })
+wait y\s+yes
+keys y
+gone Throw close
+sleep 0.5
+lua _G.parity_note("windows", #vim.api.nvim_list_wins()); _G.parity_note("error-reported", vim.fn.execute("messages"):find("close boom select", 1, true) ~= nil)
+trace dump after-close-throw

@@ -1,0 +1,35 @@
+# Every way text reaches an input field, as the reference handled it. P2 must match each frame and the final value.
+name input-fidelity
+fixture basic
+palettes pinned
+[run]
+lua _G.parity_ui().input(_G.parity_spec { id = "t.in", title = "Name", prompt = "Branch", default = "feat/", on_submit = function(t) end, on_close = function(r) end })
+wait Branch
+snap empty
+type héllo
+snap typed-latin
+type 日本語
+snap typed-wide
+type e
+keys BSpace
+keys BSpace
+snap backspace
+paste one line pasted
+snap paste-one-line
+paste first\nsecond
+snap paste-multi-line
+keys C-w
+snap ctrl-w
+keys C-u
+snap ctrl-u
+lua vim.fn.setreg("a", "from-register")
+keys C-r a
+snap ctrl-r
+keys C-v
+snap ctrl-v
+keys Left Left Home
+snap caret-moved
+keys End
+type !
+keys Enter
+trace dump submit
