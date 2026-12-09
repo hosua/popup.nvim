@@ -12,6 +12,6 @@ root=$(cd "$here/../.." && pwd)
 cfg=${NVIM_CONFIG_REPO:?set NVIM_CONFIG_REPO to the lua-base config checkout}
 scenarios=("$@")
 [ ${#scenarios[@]} -gt 0 ] || scenarios=("$here"/scenarios/*.par)
-exec python3 "$cfg/scripts/parity/parity.py" check --target lua --repo "$cfg" \
+exec python3 "$cfg/scripts/parity/parity.py" check --target lua --repo "$cfg" --repeat "${PARITY_REPEAT:-1}" \
   --override "popup.nvim=$root" --overlay "$here/overlay" \
   "${scenarios[@]}" --golden "$here/goldens"

@@ -198,9 +198,12 @@ function M.compute(read, o)
   -- Border text is painted by Neovim, not the host. Start from the original theme
   -- colour: a foreground that fails on the page may already pass on the border.
   -- A transparent border reveals the editor (Normal), not the float's interior.
-  local bg = read("PopupFooter", "bg") or read("FloatFooter", "bg") or read("PopupBorder", "bg") or read("Normal", "bg")
+  -- `FloatFooter` and `FloatTitle` are not read: the float shows them through winhighlight as PopupFooter / PopupTitle, so the theme's own
+  -- FloatFooter/FloatTitle backgrounds (base46 gives them one) never reach the screen. opentui's host read them from inside the window
+  -- and saw the mapped groups; reading the mapped groups is the same answer without depending on where the read happens.
+  local bg = read("PopupFooter", "bg") or read("PopupBorder", "bg") or read("Normal", "bg")
   local footer = bg and color.from_int(bg) or page
-  local title_bg = read("PopupTitle", "bg") or read("FloatTitle", "bg")
+  local title_bg = read("PopupTitle", "bg")
   local legend = {}
   for token, name in pairs(legend_groups) do
     local source = M.GUARDED[token]

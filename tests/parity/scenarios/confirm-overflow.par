@@ -4,7 +4,7 @@ size 80x14
 fixture basic
 [run]
 lua local l = {}; for i = 1, 20 do l[i] = "line number " .. i end; _G.parity_ui().confirm { id = "t.long", title = "Long text", lines = l, choices = { { key = "y", label = "ok" }, { key = "n", label = "no", default = true } } }
-wait Long text
+wait y\s+ok
 snap open
 type jjj
 snap scrolled

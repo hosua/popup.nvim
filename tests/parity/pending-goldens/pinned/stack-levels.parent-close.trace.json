@@ -1,0 +1,63 @@
+[
+ {
+  "note": "current window is float",
+  "value": true
+ },
+ {
+  "note": "L3 open after parent focus",
+  "value": true
+ },
+ {
+  "args": [
+   "<nil>"
+  ],
+  "in_float": true,
+  "floats": 1,
+  "call": "on_choice",
+  "mode": "float"
+ },
+ {
+  "args": [
+   "parent"
+  ],
+  "in_float": true,
+  "floats": 1,
+  "call": "on_close",
+  "mode": "float"
+ },
+ {
+  "args": [
+   "<nil>"
+  ],
+  "in_float": true,
+  "floats": 1,
+  "call": "on_choice",
+  "mode": "float"
+ },
+ {
+  "args": [
+   "parent"
+  ],
+  "in_float": true,
+  "floats": 1,
+  "call": "on_close",
+  "mode": "float"
+ },
+ {
+  "args": [
+   "quit"
+  ],
+  "in_float": false,
+  "floats": 0,
+  "call": "on_close",
+  "mode": "n"
+ },
+ {
+  "note": "L2 open",
+  "value": false
+ },
+ {
+  "note": "L3 open",
+  "value": false
+ }
+]

@@ -1,0 +1,20 @@
+[
+ {
+  "call": "on_submit",
+  "args": [
+   "a!"
+  ],
+  "mode": "float",
+  "floats": 1,
+  "in_float": true
+ },
+ {
+  "call": "on_close",
+  "args": [
+   "select"
+  ],
+  "mode": "n",
+  "floats": 0,
+  "in_float": false
+ }
+]

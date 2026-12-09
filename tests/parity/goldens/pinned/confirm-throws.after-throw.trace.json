@@ -1,0 +1,32 @@
+[
+ {
+  "mode": "float",
+  "args": [
+   "y"
+  ],
+  "call": "on_choice",
+  "floats": 1,
+  "in_float": true
+ },
+ {
+  "mode": "n",
+  "args": [
+   "select"
+  ],
+  "call": "on_close",
+  "floats": 1,
+  "in_float": false
+ },
+ {
+  "note": "windows",
+  "value": 2
+ },
+ {
+  "note": "mode",
+  "value": "n"
+ },
+ {
+  "note": "error-reported",
+  "value": true
+ }
+]

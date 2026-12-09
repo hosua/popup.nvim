@@ -133,7 +133,8 @@ function M.configure(f, rect, title, footer, opts)
   end
   if borders.visible(vim.api.nvim_win_get_config(f.win).border) then
     cfg.title, cfg.title_pos = title, title and (opts.title_pos or "center") or nil
-    cfg.footer, cfg.footer_pos = footer, footer and (opts.footer_pos or "left") or nil
+    -- an absent footer must be cleared: leaving the key out of nvim_win_set_config keeps the old one
+    cfg.footer, cfg.footer_pos = footer or "", footer and (opts.footer_pos or "left") or nil
   end
   vim.api.nvim_win_set_config(f.win, cfg)
 end

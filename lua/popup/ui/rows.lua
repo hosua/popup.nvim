@@ -121,6 +121,31 @@ function M.pad(rows, w, h, theme)
   return out
 end
 
+--- What a window shows when it is smaller than it can be drawn: `window too small: WxH, needs WxH`, word-wrapped, in the TS host's
+--- fixed palette (`C.warn` #fbbf24 on `C.page` #0f172a: not theme tokens, as in ts/src/lib/ui.tsx `TooSmall`).
+--- @param size { w: integer, h: integer }
+--- @param min { w: integer, h: integer }
+--- @return PopupUISeg[][]
+function M.too_small(size, min)
+  local text = ("window too small: %dx%d, needs %dx%d"):format(size.w, size.h, min.w, min.h)
+  local lines, line = {}, ""
+  for word in text:gmatch "%S+" do
+    if line ~= "" and dw(line .. " " .. word) > size.w then
+      lines[#lines + 1] = line
+      line = word
+    else
+      line = line == "" and word or (line .. " " .. word)
+    end
+  end
+  lines[#lines + 1] = line
+  local out = {}
+  for y = 1, size.h do
+    local row = lines[y] and { { t = lines[y], fg = "#fbbf24", bg = "#0f172a" } } or {}
+    out[y] = M.fit(row, size.w, "#0f172a")
+  end
+  return out
+end
+
 --- @param row PopupUISeg[]
 --- @return string
 function M.text(row)
@@ -134,6 +159,10 @@ end
 -- ---------------------------------------------------------------------------------- highlight groups
 --- group name -> { fg, bg, bold, italic, underline } (token names); redefined by `refresh`
 local registry = {}
+local literal = {}
+
+--- How many literal-colour groups are kept (oldest evicted first).
+M.MAX_LITERAL = 128
 
 local function sane(s)
   return (s:gsub("^#", "x"):gsub("[^%w]", "_"))
@@ -172,6 +201,16 @@ function M.group(s, theme)
   if not registry[name] then
     registry[name] = { fg = s.fg, bg = bg, bold = s.bold, italic = s.italic, underline = s.underline }
     define(name, registry[name], theme)
+    -- token-named groups are bounded (tokens x tokens x 8 attributes); groups with a `#rrggbb` literal (markdown syntax colours) are
+    -- kept in an LRU of M.MAX_LITERAL so a long session over many pages cannot grow the highlight table without bound
+    if (s.fg and s.fg:sub(1, 1) == "#") or (bg and bg:sub(1, 1) == "#") then
+      literal[#literal + 1] = name
+      if #literal > M.MAX_LITERAL then
+        local old = table.remove(literal, 1)
+        registry[old] = nil
+        pcall(vim.api.nvim_set_hl, 0, old, {})
+      end
+    end
   end
   return name
 end

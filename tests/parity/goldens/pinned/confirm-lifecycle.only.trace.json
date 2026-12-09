@@ -1,0 +1,10 @@
+[
+ {
+  "note": "only: result",
+  "value": true
+ },
+ {
+  "note": "only: floats",
+  "value": 1
+ }
+]

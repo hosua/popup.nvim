@@ -1,0 +1,21 @@
+# confirm.sync: blocking answer, an answer from a timer-opened dialog, and what :qa does to a waiting dialog.
+name confirm-sync
+fixture basic
+[run]
+lua _G.sync_result = "pending"; vim.defer_fn(function() _G.sync_result = _G.parity_ui().confirm.sync { id = "t.sync", title = "Sync", lines = { "wait" }, choices = { { key = "y", label = "yes" }, { key = "n", label = "no", default = true } } } end, 50)
+wait y\s+yes
+# D8: while the dialog waits the reference leaves its terminal cursor visible where the origin window's cursor was (stale: the editor
+# is blocked and does not move it); popup.ui hides the cursor like every other window.
+known cursor D8
+snap waiting
+type y
+gone Sync
+expect _G.sync_result => "y"
+lua _G.sync_result = "pending"; vim.defer_fn(function() _G.sync_result = _G.parity_ui().confirm.sync { id = "t.sync2", title = "Sync Esc", choices = { { key = "y", label = "yes" } } } end, 50)
+wait y\s+yes
+keys Escape
+gone Sync Esc
+expect _G.sync_result => null
+lua vim.api.nvim_create_autocmd("VimLeavePre", { callback = function() local f = io.open("$TMP/leave", "w"); f:write("x"); f:close() end }); vim.defer_fn(function() _G.parity_ui().confirm.sync { id = "t.sync3", title = "Sync quit", choices = { { key = "y", label = "yes" } } } end, 50); vim.defer_fn(function() vim.cmd "qa!" end, 900)
+wait y\s+yes
+expect-exit 6 marker=$TMP/leave

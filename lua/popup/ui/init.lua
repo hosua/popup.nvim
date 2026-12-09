@@ -83,13 +83,24 @@ local function sync(spec)
   if not done and not h:is_open() then
     return nil
   end
+  -- Like opentui's `confirm_sync`: wait in slices so timers, `vim.schedule` and an external `h:close()` run, and between slices
+  -- hand the keys that were typed to the window. A blocking `getcharstr()` would not notice the dialog ending behind its back.
   while not done do
+    if vim.wait(25, function()
+      return done
+    end, 5) then
+      break
+    end
     vim.cmd "redraw"
-    local ok, ch = pcall(vim.fn.getcharstr)
-    if not ok then
-      h:close "quit"
-    elseif ch ~= "\3" and h.ctl then
-      h.ctl.key(confirm.key_name(ch))
+    while not done do
+      local ok, ch = pcall(vim.fn.getcharstr, 0)
+      if not ok or ch == nil or ch == "" then
+        break
+      end
+      -- C-c does nothing in these windows (house rule)
+      if ch ~= "\3" and h.ctl then
+        h.ctl.key(confirm.key_name(ch))
+      end
     end
   end
   if not mode:find "^[itR]" then

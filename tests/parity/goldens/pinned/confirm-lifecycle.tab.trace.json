@@ -1,0 +1,18 @@
+[
+ {
+  "note": "tabnew: tabs",
+  "value": 2
+ },
+ {
+  "note": "tabnew: floats on this tab",
+  "value": 0
+ },
+ {
+  "note": "tabclose: floats",
+  "value": 1
+ },
+ {
+  "note": "tabclose: guicursor",
+  "value": true
+ }
+]

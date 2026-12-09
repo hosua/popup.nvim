@@ -1,0 +1,28 @@
+[
+ {
+  "args": [
+   "<nil>"
+  ],
+  "call": "on_choice",
+  "mode": "n",
+  "in_float": false,
+  "floats": 0
+ },
+ {
+  "args": [
+   "quit"
+  ],
+  "call": "on_close",
+  "mode": "n",
+  "in_float": false,
+  "floats": 0
+ },
+ {
+  "value": 1,
+  "note": "q: wins"
+ },
+ {
+  "value": 0,
+  "note": "q: floats"
+ }
+]
