@@ -65,6 +65,7 @@ Differences from upstream: borders are Neovim's native ones, not extra windows, 
 | `popup.borders` | `box`, `expand_chars`, `to_native`, `resolve`, `default`, `visible`. |
 | `popup.geometry` | `env`, `editor`, `centered`, `fractional`, `list`, `menu`, `toast`, `fit`. Pure given an `env`. |
 | `popup.highlights` | `define(groups)`, `apply()`, `winhl(pairs)`, `LINKS`, `WINHL`. |
+| `popup.heap` | `release()`, `track(win)`. Tells opentui.nvim to give Neovim's freed heap back after a popup window closes (see Memory). |
 
 Confirm menu. With `menu = true` the choices are rows you move over:
 
@@ -82,7 +83,7 @@ require("popup.confirm").open {
   remember_keys = { "<S-CR>" },
   footer = (legend.footer {
     { "j/k", "move" }, { "⏎", "pick" }, { "⇧⏎", "pick+remember" },
-    { "y", "load" }, { "n", "skip" }, { "Y", "always" }, { "N", "never" }, { "q/Esc/C-c", "cancel" },
+    { "y", "load" }, { "n", "skip" }, { "Y", "always" }, { "N", "never" }, { "q/Esc", "cancel" },
   }),
   footer_pos = "right",
   on_choice = function(value, info) -- info.remember is true for Y, N and <S-CR>
@@ -91,9 +92,9 @@ require("popup.confirm").open {
 ```
 
 - `j` / `k` move between the rows and stop at both ends (no wrap). They take a count. Nothing else moves the selection: arrows, `gg`, `G` and the mouse are put back by a `CursorMoved` autocmd.
-- `<CR>` answers with the selected row. A choice's `key` answers it directly. `remember_key` and `remember_keys` answer with `info.remember = true`. Every other answer, and a cancel (`q`, `<Esc>`, `<C-c>`), passes `remember = false`.
+- `<CR>` answers with the selected row. A choice's `key` answers it directly. `remember_key` and `remember_keys` answer with `info.remember = true`. Every other answer, and a cancel (`q`, `<Esc>`), passes `remember = false`.
 - The selected row uses `hl.select` (default `PopupSelect`, linked to `PmenuSel`). Menu rows show the label only, and there is no blank line before them, so put one in `lines` if you want it.
-- `footer` takes the chunks `legend.footer(entries, opts)` returns (entries are `{ key, desc }`, two spaces between pairs, `opts.key_hl` / `opts.desc_hl`). `footer_pos` is `"left"`, `"center"` or `"right"`. The window is widened to the footer. Without `footer`, both modes list every choice key, the remember keys and `q/Esc/C-c cancel` (a menu also lists `j/k` and `⏎`).
+- `footer` takes the chunks `legend.footer(entries, opts)` returns (entries are `{ key, desc }`, two spaces between pairs, `opts.key_hl` / `opts.desc_hl`). `footer_pos` is `"left"`, `"center"` or `"right"`. The window is widened to the footer. Without `footer`, both modes list every choice key, the remember keys and `q/Esc cancel` (a menu also lists `j/k` and `⏎`).
 
 List menu, as in the old `configs/list_menu.lua`:
 
@@ -109,6 +110,8 @@ require("popup.list_menu").open {
 Keys inside the menu (all listed in the legend): `j`/`k`/arrows move, `gg`/`G` jump, `<CR>` selects, `q`/`<Esc>` dismiss (`dismiss_keys = {}` frees both).
 
 `border_legend = true` moves the key legend out of the rows into one line in the bottom border (`list_menu.border_footer(spec)` builds it). The window is widened to fit it.
+
+`legend = { position, separator, icons }` styles that legend: `position` is `"bottom"` (default), `"top"` (one line in the top border, after the title) or `"none"`; `separator` goes between entries (default two spaces; `hints.chunks` and `legend.footer` take the same `sep`); `icons = false` spells keys as names (`Enter`, `Space`, `Up`; `popup.keys.plain` does the same for one key). `title_pos = "left"` un-centres the title.
 
 ## Highlight groups
 
@@ -139,6 +142,13 @@ require("popup").setup {
   warn_unsupported = true,
 }
 ```
+
+## Memory
+
+- A popup is a buffer and a window; closing it frees both, but glibc keeps the freed chunks that sit below a live one, so Neovim's resident size stays at its high-water mark (300 popups of 200 lines: +26M after `popup.clear()`).
+- popup.nvim tracks the windows it opens with one `WinClosed` autocommand. When one goes it asks `opentui.heap` (opentui.nvim) for a debounced collection and `malloc_trim`: the same call as 300 popups, then +2M instead of +26M.
+- Nothing happens without opentui.nvim, and `require("opentui").setup { trim_heap = false }` turns it off.
+- The registry keeps no copy of a popup's text, and a toast keeps no autocommand once it is gone.
 
 ## Health
 

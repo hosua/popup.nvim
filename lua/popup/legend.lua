@@ -9,22 +9,12 @@ local M = {}
 
 local dw = vim.fn.strdisplaywidth
 
-local NAMED = { CR = "Enter", Esc = "Esc", BS = "Backspace", Tab = "Tab" }
-
---- Pretty-print a key (`<C-q>` -> `Ctrl+q`, `<CR>` -> `Enter`). A string
---- holding "/" (like "q/<Esc>") is a list of keys and is shown as written.
+--- Spell a key for a legend: icons, never angle brackets (`<CR>` -> `⏎`,
+--- `<Space>` -> `␣`, `<S-CR>` -> `⇧⏎`, "q/<Esc>" -> "q/Esc"). See popup.keys.
 --- @param key string
 --- @return string
 function M.key_label(key)
-  if key:find("/", 1, true) then
-    return key
-  end
-  local ctrl = key:match "^<[Cc]%-(.+)>$"
-  if ctrl then
-    return "Ctrl+" .. ctrl
-  end
-  local bare = key:match "^<(.+)>$"
-  return bare and (NAMED[bare] or bare) or key
+  return require("popup.keys").label(key)
 end
 
 --- @class PopupLegendEntry
@@ -137,7 +127,8 @@ end
 --- the window with the returned width. Pure.
 --- Entries are `{ key, desc }` or `{ key = , desc = }`.
 --- @param entries (string[]|PopupLegendEntry)[]
---- @param opts { key_hl?: string, desc_hl?: string }|nil
+--- `opts.sep` replaces the two spaces between pairs.
+--- @param opts { key_hl?: string, desc_hl?: string, sep?: string }|nil
 --- @return table[] chunks { text, hl } for nvim_open_win's `footer`
 --- @return integer width display cells the legend needs
 function M.footer(entries, opts)
@@ -149,6 +140,7 @@ function M.footer(entries, opts)
   local chunks = require("popup.hints").chunks(hints, math.huge, {
     key_hl = opts.key_hl or "PopupKey",
     action_hl = opts.desc_hl or "PopupFooter",
+    sep = opts.sep,
   })
   local width = 0
   for _, c in ipairs(chunks) do
